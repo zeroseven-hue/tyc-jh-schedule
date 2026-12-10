@@ -158,7 +158,7 @@
         <span class="text-2xl">🏫</span>
         <div>
           <h1 class="text-xl font-black text-[var(--text-main)]">桃園市立國中 智慧排課與調代課工作站</h1>
-          <p class="text-xs text-[var(--text-sub)]">支援：個別教師不排課時段 • 領域共同備課會議鎖定 • 特教抽離同調 • 週三本土語</p>
+          <p class="text-xs text-[var(--text-sub)]">班級與教師課表 • 空堂及禁排查詢 • 兩節互換</p>
         </div>
       </div>
 
@@ -197,8 +197,18 @@
     <section id="sectionTimetable" class="space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3 p-3 bg-white/80 backdrop-blur rounded-xl border border-gray-200 no-print">
         <div class="flex items-center gap-2">
-          <label class="text-xs font-bold text-gray-600">檢視對象：</label>
+
+          <label for="viewMode" class="text-sm font-bold">檢視</label>
+          <select id="viewMode" onchange="renderTimetable()" class="border rounded-lg p-1.5">
+            <option value="class">班級</option>
+            <option value="teacher">教師</option>
+          </select>
+          <label for="targetSelect" id="classLabel" class="sr-only">班級</label>
           <select id="targetSelect" onchange="renderTimetable()" class="text-xs font-bold p-1.5 rounded-lg border border-gray-300 w-44">
+            <option value="">尚未匯入課表</option>
+          </select>
+          <label for="teacherSelect" id="teacherLabel" class="sr-only hidden">教師</label>
+          <select id="teacherSelect" onchange="renderTimetable()" class="hidden text-sm border rounded-lg p-1.5">
             <option value="">尚未匯入課表</option>
           </select>
         </div>
@@ -213,6 +223,26 @@
       </div>
 
       <p id="resultStatus" role="status" class="text-sm">請匯入 Colab 產出的課表 JSON。</p>
+      <div id="timetableTools" class="hidden grid gap-3 lg:grid-cols-2 no-print">
+        <section class="main-card p-4 space-y-2" aria-labelledby="availabilityTitle">
+          <h3 id="availabilityTitle" class="font-bold">查詢空堂與禁排</h3>
+          <label for="availabilitySlot" class="text-sm">節次</label>
+          <select id="availabilitySlot" onchange="renderAvailability()" class="border rounded-lg p-1.5 text-sm"></select>
+          <ul id="availabilityList" class="space-y-1 text-sm"></ul>
+        </section>
+        <section class="main-card p-4 space-y-2" aria-labelledby="swapTitle">
+          <h3 id="swapTitle" class="font-bold">課節互換</h3>
+          <p id="swapHint" class="text-sm"></p>
+          <p id="swapPreview" role="status" class="text-sm whitespace-pre-line"></p>
+          <div class="flex flex-wrap gap-2">
+            <button id="findCycleButton" disabled onclick="findCycle()" class="border rounded px-3 py-1.5 disabled:opacity-40">尋找三方互換</button>
+            <button id="applySwapButton" disabled onclick="applySwap()" class="bg-emerald-700 text-white rounded px-3 py-1.5 disabled:opacity-40">套用互換</button>
+            <button id="clearSwapButton" disabled onclick="resetSwap()" class="border rounded px-3 py-1.5 disabled:opacity-40">清除選取</button>
+            <button id="undoSwapButton" disabled onclick="undoSwap()" class="border rounded px-3 py-1.5 disabled:opacity-40">復原上一次互換</button>
+            <button onclick="exportTimetable()" class="border rounded px-3 py-1.5">匯出目前課表</button>
+          </div>
+        </section>
+      </div>
       <!-- 課表本體卡片 -->
       <div class="main-card p-6">
         <div class="text-center mb-4">
@@ -354,6 +384,17 @@
     const SETTINGS_KEY = 'tyc-schedule.teacher-settings.v1';
     let roster = [];
     let timetable = null;
+    let swapSelection = [];
+    let cycleSearchFailed = false;
+    const undoHistory = [];
+    const ALL_SLOTS = DAYS.flatMap((_, day) => PERIODS.map(period => (day + 1) + '-' + period));
+    const availabilitySlot = document.getElementById('availabilitySlot');
+    availabilitySlot.replaceChildren(...ALL_SLOTS.map(slot => new Option(slotLabel(slot), slot)));
+
+    function slotLabel(slot) {
+      const [day, period] = slot.split('-').map(Number);
+      return DAYS[day - 1] + '第' + period + '節';
+    }
 
     function isRecord(value) {
       return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -397,6 +438,10 @@
         }
       }
 
+      if (Object.hasOwn(result, 'swap_rules')) {
+        validateSwapRules(result);
+      }
+
       const select = document.getElementById('targetSelect');
       const selected = select.value;
       const classIds = Object.keys(result.data).sort((a, b) => a.localeCompare(b, 'zh-TW', {numeric: true}));
@@ -407,40 +452,298 @@
       }
       select.value = selected || classIds[0];
       timetable = result;
+      undoHistory.length = 0;
+      swapSelection = [];
+      cycleSearchFailed = false;
+      const teacherSelect = document.getElementById('teacherSelect');
+      const oldTeacher = teacherSelect.value;
+      teacherSelect.replaceChildren(...[...teacherSchedules(timetable.data)].map(([id, info]) =>
+        new Option(info.name + '（' + id + '）', id)));
+      if ([...teacherSelect.options].some(option => option.value === oldTeacher)) {
+        teacherSelect.value = oldTeacher;
+      }
       renderTimetable();
     }
 
-    function renderTimetable() {
-      const classId = document.getElementById('targetSelect').value;
-      const data = timetable && Object.hasOwn(timetable.data, classId) ? timetable.data[classId] : null;
-      document.getElementById('timetableTitle').textContent = classId ? classId + ' 班級課表' : '班級課表';
-      document.getElementById('timetableSubtitle').textContent = data
-        ? timetable.semester + ' ／ 導師 ' + (data.homeroom || '未提供')
-        : (timetable ? '此班未包含在匯入結果。' : '');
-      document.getElementById('timetableEmail').disabled = !data;
-      for (let day = 1; day <= DAYS.length; day++) {
-        for (const period of PERIODS) {
-          const slot = day + '-' + period;
-          const cell = document.getElementById('cell-' + slot);
-          const item = data?.grid[slot];
-          cell.replaceChildren();
-          if (!item) continue;
-          const content = document.createElement('div');
-          content.className = 'flex flex-col items-center justify-center h-full';
-          for (const [value, className] of [[item.course, 'course-badge'], [item.teacher, 'teacher-badge'], [item.tag, 'sync-tag']]) {
-            if (!value) continue;
-            const span = document.createElement('span');
-            span.className = className;
-            span.textContent = value;
-            content.append(span);
-          }
-          cell.append(content);
+    function teacherSchedules(data) {
+      const schedules = new Map();
+      for (const [classId, group] of Object.entries(data)) {
+        for (const [slot, lesson] of Object.entries(group.grid)) {
+          const id = lesson.teacher_id || lesson.teacher;
+          if (!schedules.has(id)) schedules.set(id, {name: lesson.teacher, grid: new Map()});
+          const grid = schedules.get(id).grid;
+          if (!grid.has(slot)) grid.set(slot, []);
+          grid.get(slot).push({...lesson, classId});
         }
       }
+      return schedules;
+    }
+
+    function availability(id, slot, teacher) {
+      const lessons = teacher.grid.get(slot);
+      if (lessons?.length) return '有課：' + lessons.map(lesson => lesson.classId + ' ' + lesson.course).join('、');
+      const slots = timetable.swap_rules?.allowed_slots[id];
+      if (!slots) return '空堂／禁排未確認';
+      return slots.includes(slot) ? '空堂／可排' : '禁排';
+    }
+
+    function renderAvailability() {
+      const list = document.getElementById('availabilityList');
+      list.replaceChildren();
+      if (!timetable) return;
+      for (const [id, teacher] of teacherSchedules(timetable.data)) {
+        const li = document.createElement('li');
+        li.textContent = teacher.name + '（' + id + '）｜' + availability(id, availabilitySlot.value, teacher);
+        list.append(li);
+      }
+    }
+
+    function validateSwapRules(result) {
+      const rules = result.swap_rules;
+      const courseIds = new Set();
+      const invalid = '課表的互換規則不完整或格式錯誤。原課表已保留。';
+      if (!isRecord(rules) || !isRecord(rules.allowed_slots) ||
+          !Object.values(rules.allowed_slots).every(slots => Array.isArray(slots) && slots.length &&
+            slots.every(slot => typeof slot === 'string' && SLOT_PATTERN.test(slot))) ||
+          !Array.isArray(rules.sync_assignments) || !Array.isArray(rules.wednesday_assignments)) {
+        throw new Error(invalid);
+      }
+      for (const {grid} of Object.values(result.data)) {
+        for (const lesson of Object.values(grid)) {
+          if (!nonempty(lesson.teacher_id) || !Object.hasOwn(rules.allowed_slots, lesson.teacher_id) ||
+              !Number.isInteger(lesson.assignment_id) || lesson.assignment_id < 0) throw new Error(invalid);
+          courseIds.add(lesson.assignment_id);
+        }
+      }
+      if (!rules.sync_assignments.every(group => Array.isArray(group) && group.length >= 2 &&
+            group.every(id => courseIds.has(id))) ||
+          !rules.wednesday_assignments.every(id => courseIds.has(id))) throw new Error(invalid);
+
+      const conflict = scheduleConflict(result.data, rules);
+      if (conflict) throw new Error('匯入課表違反硬限制：' + conflict + ' 原課表已保留。');
+    }
+
+    function scheduleConflict(data, rules) {
+      const assignments = new Map();
+      for (const [id, teacher] of teacherSchedules(data)) {
+        for (const [slot, lessons] of teacher.grid) {
+          if (!rules.allowed_slots[id].includes(slot)) return teacher.name + '在' + slotLabel(slot) + '禁排。';
+          if (lessons.length > 1) {
+            return teacher.name + '在' + slotLabel(slot) + '教師衝堂（' +
+              lessons.map(lesson => lesson.classId + ' 班').join('、') + '）。';
+          }
+          const lesson = lessons[0];
+          if (!assignments.has(lesson.assignment_id)) {
+            assignments.set(lesson.assignment_id, {name: lesson.classId + ' 班 ' + lesson.course, slots: []});
+          }
+          assignments.get(lesson.assignment_id).slots.push(slot);
+        }
+      }
+      for (const ids of rules.sync_assignments) {
+        const courses = ids.map(id => assignments.get(id));
+        const reference = courses[0].slots;
+        if (courses.some(course => course.slots.length !== reference.length ||
+            reference.some(slot => !course.slots.includes(slot)))) {
+          return '資源班同步時段會失去一致（' + courses.map(course => course.name).join('、') + '）。';
+        }
+      }
+      for (const id of rules.wednesday_assignments) {
+        const course = assignments.get(id);
+        if (course.slots.length !== 1 || !course.slots[0].startsWith('3-')) {
+          return course.name + '須排在星期三。';
+        }
+      }
+      return '';
+    }
+
+    function pickSwapCell(classId, slot) {
+      cycleSearchFailed = false;
+      const same = selection => selection.classId === classId && selection.slot === slot;
+      if (swapSelection.some(same)) {
+        swapSelection = swapSelection.filter(selection => !same(selection));
+      } else {
+        if (swapSelection.length >= 2) swapSelection = [];
+        swapSelection.push({classId, slot});
+      }
+      renderTimetable();
+    }
+
+    function previewSwap(selection = swapSelection) {
+      if (!timetable?.swap_rules || selection.length < 2) return null;
+      const occupiedSlots = new Map(selection.map(({classId, slot}) => [slot, classId]));
+      if (occupiedSlots.size !== selection.length) {
+        return {error: '請選擇不同時段的課節。'};
+      }
+      const moves = selection.map(({classId, slot}, index) => ({
+        classId, slot, destination: selection[(index + 1) % selection.length].slot,
+        lesson: timetable.data[classId].grid[slot]
+      }));
+      const rules = timetable.swap_rules;
+      for (const {classId, destination, lesson} of moves) {
+        if (timetable.data[classId].grid[destination] && occupiedSlots.get(destination) !== classId) {
+          return {error: classId + ' 班在' + slotLabel(destination) + '已有課（班級衝堂）。'};
+        }
+        if (!rules.allowed_slots[lesson.teacher_id].includes(destination)) {
+          return {error: lesson.teacher + '在' + slotLabel(destination) + '禁排。'};
+        }
+      }
+      const data = structuredClone(timetable.data);
+      for (const {classId, slot} of moves) delete data[classId].grid[slot];
+      for (const {classId, destination, lesson} of moves) data[classId].grid[destination] = lesson;
+      return {data, error: scheduleConflict(data, rules)};
+    }
+
+    function findCycle() {
+      if (swapSelection.length !== 2 || !previewSwap()?.error) return;
+      const [a, b] = swapSelection;
+      for (const [classId, {grid}] of Object.entries(timetable.data)) {
+        for (const slot of Object.keys(grid)) {
+          if (slot === a.slot || slot === b.slot) continue;
+          const c = {classId, slot};
+          for (const selection of [[a, b, c], [a, c, b]]) {
+            if (!previewSwap(selection).error) {
+              swapSelection = selection;
+              cycleSearchFailed = false;
+              renderTimetable();
+              document.getElementById("applySwapButton").focus();
+              return;
+            }
+          }
+        }
+      }
+      cycleSearchFailed = true;
+      renderSwapControls();
+    }
+
+    function renderSwapControls() {
+      const enabled = Boolean(timetable?.swap_rules);
+      document.getElementById('swapHint').textContent = enabled
+        ? '在班級課表點選兩個已排課節。兩節無法互換時，可尋找第三節。每堂課仍由原班上課。'
+        : '這份結果沒有互換規則。請用新版求解引擎重新下載結果以啟用互換。';
+      const preview = previewSwap();
+      const lines = swapSelection.map(({classId, slot}, index) => {
+        const lesson = timetable.data[classId].grid[slot];
+        const destination = swapSelection.length > 1 ? swapSelection[(index + 1) % swapSelection.length].slot : null;
+        return classId + ' 班 ' + lesson.course + '／' + lesson.teacher + '：' + slotLabel(slot) +
+          (destination ? ' 改至 ' + slotLabel(destination) : '');
+      });
+      if (preview) lines.push(preview.error ? '不可互換：' + preview.error : '可互換：通過硬限制檢查。');
+      if (cycleSearchFailed) lines.push('在目前課表中找不到符合硬限制的三方互換。');
+      const display = document.getElementById('swapPreview');
+      display.textContent = lines.join('\n');
+      display.classList.toggle('text-red-700', Boolean(preview?.error));
+      display.classList.toggle('text-emerald-800', Boolean(preview && !preview.error));
+      const applyButton = document.getElementById('applySwapButton');
+      applyButton.disabled = !preview || Boolean(preview.error);
+      applyButton.textContent = swapSelection.length === 3 ? '套用三方互換' : '套用互換';
+      document.getElementById('findCycleButton').disabled = swapSelection.length !== 2 || !preview?.error || cycleSearchFailed;
+      document.getElementById('clearSwapButton').disabled = swapSelection.length === 0;
+      document.getElementById('undoSwapButton').disabled = undoHistory.length === 0;
+    }
+
+    function resetSwap() {
+      swapSelection = [];
+      cycleSearchFailed = false;
+      renderTimetable();
+    }
+
+    function applySwap() {
+      const preview = previewSwap();
+      if (!preview || preview.error) return;
+      undoHistory.push(timetable);
+      timetable = {
+        ...timetable, data: preview.data, parent_result_id: timetable.result_id,
+        result_id: crypto.randomUUID(), generated_at: new Date().toISOString()
+      };
+      resetSwap();
+    }
+
+    function undoSwap() {
+      if (!undoHistory.length) return;
+      timetable = undoHistory.pop();
+      resetSwap();
+    }
+
+    function exportTimetable() {
+      if (timetable) downloadJson('timetable_data.json', JSON.stringify(timetable, null, 2));
+    }
+
+    function addCellContent(parent, text, className) {
+      if (!text) return;
+      const label = document.createElement('span');
+      label.className = className;
+      label.textContent = text;
+      parent.append(label);
+    }
+
+    function renderTimetable() {
+      const teacherView = document.getElementById('viewMode').value === 'teacher';
+      const classSelect = document.getElementById('targetSelect');
+      const teacherSelect = document.getElementById('teacherSelect');
+      classSelect.classList.toggle('hidden', teacherView);
+      teacherSelect.classList.toggle('hidden', !teacherView);
+      document.getElementById('classLabel').classList.toggle('hidden', teacherView);
+      document.getElementById('teacherLabel').classList.toggle('hidden', !teacherView);
+      const classId = classSelect.value;
+      const data = timetable && Object.hasOwn(timetable.data, classId) ? timetable.data[classId] : null;
+      const teacherId = teacherSelect.value;
+      const teacher = teacherView && timetable ? teacherSchedules(timetable.data).get(teacherId) : null;
+      document.getElementById('timetableTitle').textContent = teacherView
+        ? (teacher ? teacher.name + ' 教師課表' : '教師課表')
+        : (classId ? classId + ' 班級課表' : '班級課表');
+      document.getElementById('timetableSubtitle').textContent = teacher
+        ? timetable.semester + ' ／ 教師 ' + teacherId
+        : (!teacherView && data ? timetable.semester + ' ／ 導師 ' + (data.homeroom || '未提供')
+          : (!teacherView && timetable ? '此班未包含在匯入結果。' : ''));
+      document.getElementById('timetableEmail').disabled = teacherView || !data;
+      for (const slot of ALL_SLOTS) {
+        const cell = document.getElementById('cell-' + slot);
+        cell.replaceChildren();
+        if (teacherView) {
+          if (!teacher) continue;
+          const lessons = teacher.grid.get(slot);
+          if (!lessons?.length) {
+            const status = availability(teacherId, slot, teacher);
+            addCellContent(cell, status, status === '禁排' ? 'text-sm text-red-700' : 'text-sm text-gray-600');
+            continue;
+          }
+          for (const lesson of lessons) {
+            const line = document.createElement('div');
+            addCellContent(line, lesson.course, 'course-badge');
+            addCellContent(line, lesson.classId + ' 班', 'teacher-badge');
+            addCellContent(line, lesson.tag, 'sync-tag');
+            cell.append(line);
+          }
+          continue;
+        }
+        const item = data?.grid[slot];
+        if (!item) continue;
+        const interactive = Boolean(timetable.swap_rules);
+        const content = document.createElement(interactive ? 'button' : 'div');
+        content.className = 'flex flex-col items-center justify-center h-full w-full';
+        if (interactive) {
+          const picked = swapSelection.some(entry => entry.classId === classId && entry.slot === slot);
+          content.type = 'button';
+          content.setAttribute('aria-label', classId + ' 班 ' + slotLabel(slot) + ' ' + item.course);
+          content.setAttribute('aria-pressed', String(picked));
+          if (picked) content.classList.add('outline', 'outline-2', 'outline-blue-600');
+          content.onclick = () => {
+            pickSwapCell(classId, slot);
+            cell.querySelector('button')?.focus({preventScroll: true});
+          };
+        }
+        addCellContent(content, item.course, 'course-badge');
+        addCellContent(content, item.teacher, 'teacher-badge');
+        addCellContent(content, item.tag, 'sync-tag');
+        cell.append(content);
+      }
+      document.getElementById('timetableTools').classList.toggle('hidden', !timetable);
       if (timetable) {
         const time = new Date(timetable.generated_at).toLocaleString('zh-TW', {timeZone: 'Asia/Taipei'});
         document.getElementById('resultStatus').textContent = '已載入 ' + Object.keys(timetable.data).length +
           ' 班 ／ ' + time + '（臺北時間） ／ 結果 ' + timetable.result_id + ' ／ 設定 ' + timetable.settings_id;
+        renderAvailability();
+        renderSwapControls();
       }
     }
 
@@ -622,18 +925,22 @@
         } catch {
           stored = false;
         }
-        const url = URL.createObjectURL(new Blob([json], {type: 'application/json'}));
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'teacher_constraints.json';
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        downloadJson('teacher_constraints.json', json);
         configStatus.textContent = stored
           ? '已儲存並下載設定。請與原配課資料一同上傳 Colab。'
           : '已下載設定。此瀏覽器無法保留草稿，下次可讀回匯出的檔案。';
       } catch (error) {
         configStatus.textContent = error.message;
       }
+    }
+
+    function downloadJson(filename, json) {
+      const url = URL.createObjectURL(new Blob([json], {type: 'application/json'}));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function copyPrivateLineMsg(teacher,班級,科目,節次) {

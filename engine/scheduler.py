@@ -126,6 +126,9 @@ def solve_tyc_schedule(config_data, settings=None):
                 if t_assigns:
                     model.Add(sum(x[a_idx, d, p] for a_idx in t_assigns) <= 1)
 
+    sync_assignments = []
+    wednesday_assignments = set()
+
     # 限制條件 4：特教資源班 2~3 班同調抽離 (核心關鍵)
     # 例如 701 與 702 的數學必須在同一節
     for group in SYNC_GROUPS:
@@ -134,6 +137,7 @@ def solve_tyc_schedule(config_data, settings=None):
         cls_list = group["classes"]
         target_assigns = [a_idx for a_idx, a in enumerate(ASSIGNMENTS) if a["subject"] == subj and a["class_id"] in cls_list]
         if len(target_assigns) >= 2:
+            sync_assignments.append(target_assigns)
             first = target_assigns[0]
             for other in target_assigns[1:]:
                 for d in DAYS:
@@ -146,6 +150,7 @@ def solve_tyc_schedule(config_data, settings=None):
         subj = w_group["subject"]
         cls_list = w_group["classes"]
         w_assigns = [a_idx for a_idx, a in enumerate(ASSIGNMENTS) if a["subject"] == subj and a["class_id"] in cls_list]
+        wednesday_assignments.update(w_assigns)
         for a_idx in w_assigns:
             # 只能落在 d=3
             model.Add(sum(x[a_idx, 3, p] for p in PERIODS) == 1)
@@ -199,6 +204,7 @@ def solve_tyc_schedule(config_data, settings=None):
                             "course": a["subject"],
                             "teacher": TEACHERS[a["teacher"]].get("name", a["teacher"]),
                             "teacher_id": a["teacher"],
+                            "assignment_id": a_idx,
                             "tag": tag
                         }
         return {
@@ -209,6 +215,11 @@ def solve_tyc_schedule(config_data, settings=None):
             "result_id": str(uuid4()),
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "data": result,
+            "swap_rules": {
+                "allowed_slots": {teacher: sorted(slots) for teacher, slots in allowed.items()},
+                "sync_assignments": sync_assignments,
+                "wednesday_assignments": sorted(wednesday_assignments),
+            },
         }
     if status == cp_model.INFEASIBLE:
         return {"status": "infeasible", "message": "配課與硬限制無法同時滿足，請檢查班級、教師及同步課節。"}
