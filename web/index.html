@@ -336,6 +336,17 @@
     <section id="sectionSubstitution" class="space-y-4 hidden">
       <div class="main-card p-4 sm:p-6 space-y-4">
         <h2 class="text-2xl font-bold">請假與代課</h2>
+        <form id="syncForm" class="flex flex-wrap items-end gap-3 border-b pb-3">
+          <label class="text-sm">共用存取碼
+            <input type="password" id="syncCode" required autocomplete="current-password" class="block border rounded p-2">
+          </label>
+          <button type="submit" class="border rounded px-3 py-2">連接共用紀錄</button>
+          <button type="button" id="disconnectSync" hidden class="border rounded px-3 py-2">返回本機紀錄</button>
+          <label id="sharedScheduleLabel" hidden class="text-sm">共用課表版本
+            <select id="sharedSchedule" class="block border rounded p-2 max-w-full"></select>
+          </label>
+          <p id="syncStatus" role="status" class="text-sm w-full">目前使用本機紀錄。</p>
+        </form>
         <div class="flex flex-wrap items-end gap-3">
           <label class="text-sm">日期
             <input type="date" id="subDate" onchange="loadSubstitutionDay()" class="block border rounded p-2">
@@ -769,6 +780,7 @@
       } else {
         secSub.classList.remove('hidden');
         if (activeDay?.schedule !== timetable) loadSubstitutionDay();
+        listSharedSchedules().catch(error => { syncStatus.textContent = error.message; });
         btnSub.className = "px-3 py-1.5 text-xs font-bold rounded-lg bg-white shadow-sm text-gray-800";
       }
     }
@@ -939,6 +951,106 @@
     }
 
     const subDate = document.getElementById('subDate');
+    const syncForm = document.getElementById('syncForm');
+    const syncCode = document.getElementById('syncCode');
+    const syncStatus = document.getElementById('syncStatus');
+    const disconnectSync = document.getElementById('disconnectSync');
+    const sharedSchedule = document.getElementById('sharedSchedule');
+    const SYNC_API_ORIGIN = location.origin === 'https://zeroseven-hue.github.io'
+      ? 'https://school-timetable-desk.optimisticjive16.chatgpt.site'
+      : location.origin;
+    const SYNC_SESSION_KEY = 'tyc-substitution-sync-token';
+    let syncToken = sessionStorage.getItem(SYNC_SESSION_KEY) || '';
+
+    syncForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = syncForm.querySelector('button[type="submit"]');
+      const requestedToken = syncCode.value;
+      button.disabled = true;
+      syncStatus.textContent = '正在驗證共用存取碼。';
+      try {
+        await syncRequest('/api/session', requestedToken);
+        sessionStorage.setItem(SYNC_SESSION_KEY, requestedToken);
+        syncToken = requestedToken;
+        syncCode.value = '';
+        renderSyncMode();
+        await loadSubstitutionDay();
+        await listSharedSchedules();
+      } catch (error) {
+        syncStatus.textContent = error.message;
+      } finally {
+        button.disabled = Boolean(syncToken);
+      }
+    });
+
+    disconnectSync.onclick = () => {
+      sessionStorage.removeItem(SYNC_SESSION_KEY);
+      syncToken = '';
+      renderSyncMode();
+      loadSubstitutionDay();
+    };
+
+    async function listSharedSchedules() {
+      const authorization = syncToken;
+      if (!authorization) return;
+      const versions = await syncRequest('/api/schedules', authorization);
+      if (syncToken !== authorization) return;
+      sharedSchedule.replaceChildren(new Option(versions.length ? '選擇共用課表' : '尚無共用課表', ''));
+      for (const {id, semester, generated_at} of versions) {
+        const date = new Date(generated_at).toLocaleString('zh-TW', {timeZone: 'Asia/Taipei'});
+        sharedSchedule.add(new Option(semester + ' ／ ' + date + ' ／ ' + id.slice(0, 8), id));
+      }
+      if (versions.some(version => version.id === timetable?.result_id)) sharedSchedule.value = timetable.result_id;
+    }
+
+    sharedSchedule.onchange = async () => {
+      if (!sharedSchedule.value || !syncToken) return;
+      const id = sharedSchedule.value;
+      const authorization = syncToken;
+      try {
+        const schedule = await syncRequest('/api/schedules/' + encodeURIComponent(id), authorization);
+        if (syncToken !== authorization || sharedSchedule.value !== id) return;
+        applyTimetable(schedule);
+        await loadSubstitutionDay();
+      } catch (error) {
+        syncStatus.textContent = error.message;
+      }
+    };
+
+    function renderSyncMode() {
+      syncCode.disabled = Boolean(syncToken);
+      syncForm.querySelector('button[type="submit"]').disabled = Boolean(syncToken);
+      disconnectSync.hidden = !syncToken;
+      document.getElementById('sharedScheduleLabel').hidden = !syncToken;
+      syncStatus.textContent = syncToken ? '使用伺服器共用紀錄。'
+        : '使用本機紀錄。請從共用服務網址開啟本頁，再輸入存取碼以跨裝置查詢。';
+    }
+
+    async function syncRequest(path, authorization, body) {
+      let response;
+      try {
+        response = await fetch(new URL(path, SYNC_API_ORIGIN), {
+          method: body === undefined ? 'GET' : 'POST',
+          credentials: 'omit',
+          redirect: 'error',
+          headers: body === undefined ? {Authorization: 'Bearer ' + authorization}
+            : {Authorization: 'Bearer ' + authorization, 'Content-Type': 'application/json'},
+          body: body === undefined ? undefined : JSON.stringify(body),
+          cache: 'no-store'
+        });
+      } catch {
+        throw new Error('目前無法連接共用服務，請重試。');
+      }
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || payload === null) {
+        throw new Error(typeof payload === 'string' ? payload : '此網址未提供可用的共用服務。');
+      }
+      return payload;
+    }
+
+    function sharedDayUrl(schedule, date) {
+      return '/api/schedules/' + encodeURIComponent(schedule.result_id) + '/days/' + date;
+    }
     const subOriginal = document.getElementById('subOriginal');
     const subLessons = document.getElementById('subLessons');
     const subChoices = document.getElementById('subChoices');
@@ -955,21 +1067,36 @@
     subDate.value = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Taipei'}).format(new Date());
 
     if (approvalsChannel) {
-      approvalsChannel.onmessage = async ({data: key}) => {
-        const view = activeDay;
-        if (view?.key !== key) return;
-        try {
-          const updated = await accessDay(key);
-          if (activeDay === view && updated && updated.revision > view.record.revision) {
-            view.record = updated;
-            renderActualTimetable();
-            // 保留承辦人已選草稿，核准時以交易內最新紀錄再驗證。
-            subStatus.textContent = '此日已有新異動。核准時會重新檢查已選人選。';
-          }
-        } catch {
-          subStatus.textContent = '無法讀取最新實際課表，請重新整理。';
-        }
+      approvalsChannel.onmessage = ({data}) => {
+        if (activeDay && data?.key === activeDay.key && data.shared === Boolean(activeDay.authorization)) refreshActualDay();
       };
+    }
+
+    renderSyncMode();
+    setInterval(() => {
+      if (activeDay?.authorization && activeDay.schedule.swap_rules && !document.hidden &&
+          !document.getElementById('sectionSubstitution').classList.contains('hidden')) refreshActualDay();
+    }, 10000);
+
+    async function refreshActualDay() {
+      const view = activeDay;
+      if (!view || view.refreshing) return;
+      view.refreshing = true;
+      try {
+        const updated = await (view.authorization
+          ? syncRequest(sharedDayUrl(view.schedule, view.date), view.authorization)
+          : accessDay(view.key));
+        if (activeDay === view && updated && updated.revision > view.record.revision) {
+          view.record = updated;
+          renderActualTimetable();
+          subStatus.textContent = '此日已有新異動。核准時會重新檢查已選人選。';
+        }
+        if (activeDay === view && view.authorization) renderSyncMode();
+      } catch {
+        if (activeDay === view) syncStatus.textContent = '連線中斷，畫面保留上次讀取的課表。核准須連線。';
+      } finally {
+        view.refreshing = false;
+      }
     }
 
     function openSubstitutionDatabase() {
@@ -1022,6 +1149,7 @@
     async function loadSubstitutionDay() {
       const token = ++dayLoad;
       const schedule = timetable;
+      const authorization = syncToken;
       const date = subDate.value;
       const weekday = weekdayOf(date);
       const selectedTarget = actualTarget.value;
@@ -1031,7 +1159,8 @@
       renderLeaveLessons();
       updateActualTargets();
       if (!schedule || !weekday) {
-        subStatus.textContent = schedule ? '請選擇週一至週五的日期。' : '請先從課表頁匯入排課結果。';
+        subStatus.textContent = schedule ? '請選擇週一至週五的日期。'
+          : (authorization ? '請選擇共用課表版本，或先從課表頁匯入排課結果。' : '請先從課表頁匯入排課結果。');
         return;
       }
       subStatus.textContent = '正在讀取實際課表。';
@@ -1041,19 +1170,27 @@
         classId, {...info, grid: Object.fromEntries(slots.filter(slot => info.grid[slot]).map(slot => [slot, info.grid[slot]]))}
       ]));
       try {
-        const saved = await accessDay(key);
+        let saved;
+        if (authorization && schedule.swap_rules) {
+          await syncRequest('/api/schedules', authorization, schedule);
+          saved = await syncRequest(sharedDayUrl(schedule, date), authorization);
+          if (token !== dayLoad) return;
+          await listSharedSchedules();
+        } else if (!authorization) {
+          saved = await accessDay(key);
+        }
         if (token !== dayLoad || timetable !== schedule) return;
         const teachers = teacherSchedules(schedule.data);
-        activeDay = {key, date, slots, schedule, teachers, baseData, record: saved || {revision: 0, data: baseData}};
+        activeDay = {key, date, slots, schedule, teachers, baseData, authorization, record: saved || {revision: 0, data: baseData}};
         for (const [id, {name}] of teachers) subOriginal.add(new Option(name + '（' + id + '）', id));
         subOriginal.disabled = !schedule.swap_rules;
         renderLeaveLessons();
         updateActualTargets(selectedTarget);
         subStatus.textContent = schedule.swap_rules
-          ? date + ' 已載入，核准紀錄限本瀏覽器與本課表版本。'
+          ? date + (authorization ? ' 已載入，可在其他裝置連接共用紀錄並查詢此版本。' : ' 已載入，核准紀錄限本瀏覽器與本課表版本。')
           : '此結果缺少授課時段限制。請用新版引擎產出課表後再安排代課。';
-      } catch {
-        if (token === dayLoad) subStatus.textContent = '無法讀取本機實際課表。請確認瀏覽器允許網站儲存資料。';
+      } catch (error) {
+        if (token === dayLoad) subStatus.textContent = authorization ? error.message : '無法讀取本機實際課表。請確認瀏覽器允許網站儲存資料。';
       }
     }
 
@@ -1157,7 +1294,9 @@
       approving = true;
       syncApproveButton();
       try {
-        const updated = await accessDay(view.key, saved => {
+        const updated = await (view.authorization
+          ? syncRequest(sharedDayUrl(view.schedule, view.date) + '/approvals', view.authorization, choices)
+          : accessDay(view.key, saved => {
           const data = structuredClone(saved?.data || view.baseData);
           for (const {classId, slot, originalId, assignmentId, substituteId} of choices) {
             const lesson = data[classId]?.grid[slot];
@@ -1177,10 +1316,10 @@
             };
           }
           return {data, revision: (saved?.revision || 0) + 1};
-        });
-        approvalsChannel?.postMessage(view.key);
+        }));
+        approvalsChannel?.postMessage({key: view.key, shared: Boolean(view.authorization)});
         if (activeDay === view) {
-          view.record = updated;
+          if (updated.revision > view.record.revision) view.record = updated;
           renderLeaveLessons();
           renderActualTimetable();
           subStatus.textContent = view.date + ' 已核准 ' + choices.length + ' 節，實際課表已更新。';
