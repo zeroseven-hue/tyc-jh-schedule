@@ -1,0 +1,62 @@
+{
+  "semester": "115 學年度第 1 學期",
+  "classes": [
+    "701",
+    "803"
+  ],
+  "homerooms": {
+    "701": "吳國文",
+    "803": "林數學"
+  },
+  "teachers": {
+    "T01": {
+      "name": "林數學"
+    },
+    "T02": {
+      "name": "陳客語"
+    },
+    "T03": {
+      "name": "吳國文"
+    }
+  },
+  "assignments": [
+    {
+      "class_id": "701",
+      "subject": "數學",
+      "teacher": "T01",
+      "periods": 3
+    },
+    {
+      "class_id": "803",
+      "subject": "數學",
+      "teacher": "T01",
+      "periods": 3
+    },
+    {
+      "class_id": "803",
+      "subject": "客語",
+      "teacher": "T02",
+      "periods": 1
+    },
+    {
+      "class_id": "701",
+      "subject": "國文",
+      "teacher": "T03",
+      "periods": 3
+    },
+    {
+      "class_id": "803",
+      "subject": "國文",
+      "teacher": "T03",
+      "periods": 3
+    }
+  ],
+  "wed_groups": [
+    {
+      "subject": "客語",
+      "classes": [
+        "803"
+      ]
+    }
+  ]
+}

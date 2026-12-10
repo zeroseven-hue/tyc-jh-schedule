@@ -199,22 +199,25 @@
         <div class="flex items-center gap-2">
           <label class="text-xs font-bold text-gray-600">檢視對象：</label>
           <select id="targetSelect" onchange="renderTimetable()" class="text-xs font-bold p-1.5 rounded-lg border border-gray-300 w-44">
-            <!-- 動態填入 701~908 -->
+            <option value="">尚未匯入課表</option>
           </select>
         </div>
 
-        <div class="flex items-center gap-2">
-          <button onclick="sendTimetableEmail()" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition flex items-center gap-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="resultFile" class="text-sm font-bold">匯入排課結果</label>
+          <input id="resultFile" type="file" accept=".json,application/json" onchange="readResultFile(this)" class="text-sm max-w-full">
+          <button id="timetableEmail" disabled onclick="sendTimetableEmail()" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition flex items-center gap-1">
             <span>✉️ 一鍵寄發課表信給導師</span>
           </button>
         </div>
       </div>
 
+      <p id="resultStatus" role="status" class="text-sm">請匯入 Colab 產出的課表 JSON。</p>
       <!-- 課表本體卡片 -->
       <div class="main-card p-6">
         <div class="text-center mb-4">
-          <h2 id="timetableTitle" class="text-2xl font-black tracking-wide">701 班級課表</h2>
-          <p id="timetableSubtitle" class="text-xs text-[var(--text-sub)] mt-1">115 學年度第 1 學期 • 導師：陳國文 老師</p>
+          <h2 id="timetableTitle" class="text-2xl font-black tracking-wide">班級課表</h2>
+          <p id="timetableSubtitle" class="text-xs text-[var(--text-sub)] mt-1"></p>
         </div>
 
         <table class="timetable-table">
@@ -223,7 +226,7 @@
               <th style="width: 12%;">節次</th>
               <th style="width: 17.6%;">星期一</th>
               <th style="width: 17.6%;">星期二</th>
-              <th style="width: 17.6%;">星期三 (本土語)</th>
+              <th style="width: 17.6%;">星期三</th>
               <th style="width: 17.6%;">星期四</th>
               <th style="width: 17.6%;">星期五</th>
             </tr>
@@ -274,7 +277,6 @@
             <span class="sync-tag">🔗 資源班抽離同調</span>
             <span class="inline-block px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px]">週三本土語分組跑班</span>
           </div>
-          <div>狀態：已套用特殊教師限制與領域共同備課約束</div>
         </div>
       </div>
     </section>
@@ -283,119 +285,20 @@
     <section id="sectionConfig" class="space-y-4 hidden">
       <div class="main-card p-6 space-y-6">
         <div class="border-b pb-4">
-          <h2 class="text-2xl font-black text-[var(--text-main)]">⚙️ 精準排課條件設定中心</h2>
-          <p class="text-xs text-gray-500 mt-1">您可以在此精準勾選或新增「老師特定不排課時段」、「各領域共同備課時間」以及「特教抽離同調」</p>
+          <h2 class="text-2xl font-black">教師授課限制</h2>
+          <p class="text-sm mt-1">先選擇配課 JSON，再設定教師可授課時段。到 Colab 上傳同一份配課資料和匯出的設定。</p>
         </div>
-
-        <!-- 區塊 A：個別教師特殊不排課需求 -->
-        <div class="space-y-3 bg-[#FFFDF8] p-4 rounded-xl border-2 border-[#EAD3BE]">
-          <div class="flex items-center justify-between">
-            <h3 class="font-black text-base text-[#8C5324] flex items-center gap-2">
-              <span>👤 1. 教師特殊不排課時段 (進修 / 哺乳 / 行政公差 / 跨校兼課)</span>
-            </h3>
-            <button onclick="addTeacherConstraintRow()" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-[#8C5324] text-white hover:bg-[#6D3F19]">
-              ➕ 新增教師限制
-            </button>
-          </div>
-          <p class="text-xs text-gray-600">系統會在求解時將這些時段設為不可排入（硬約束），確保老師課表絕對避開！</p>
-          
-          <div id="teacherConstraintList" class="space-y-2 mt-2">
-            <!-- 示範項目 1 -->
-            <div class="flex flex-wrap items-center gap-2 p-2.5 bg-white rounded-lg border border-gray-200 text-xs">
-              <span class="font-bold text-gray-700">教師姓名：</span>
-              <input type="text" value="林數學" class="border p-1 rounded font-bold w-24">
-              <span class="font-bold text-gray-700 ml-2">不可排時段：</span>
-              <select class="border p-1 rounded font-bold">
-                <option>星期二 第 5~7 節 (研究所進修)</option>
-                <option>星期四 第 1~2 節 (公差)</option>
-                <option>星期五 下午 (跨校支援)</option>
-              </select>
-              <span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-bold ml-auto">
-                🔒 硬約束：絕對避開
-              </span>
-            </div>
-            <!-- 示範項目 2 -->
-            <div class="flex flex-wrap items-center gap-2 p-2.5 bg-white rounded-lg border border-gray-200 text-xs">
-              <span class="font-bold text-gray-700">教師姓名：</span>
-              <input type="text" value="陳客語 (外聘兼任)" class="border p-1 rounded font-bold w-36">
-              <span class="font-bold text-gray-700 ml-2">限定只能排：</span>
-              <select class="border p-1 rounded font-bold text-blue-700">
-                <option selected>星期三 第 3 節 (唯一可到校時段)</option>
-              </select>
-              <span class="text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200 font-bold ml-auto">
-                📌 優先錨定時段
-              </span>
-            </div>
-          </div>
+        <div class="flex flex-wrap gap-4 items-center text-sm">
+          <label>配課資料 <input id="allocationFile" type="file" accept=".json,application/json" onchange="readAllocationFile(this)" class="max-w-full"></label>
+          <label>學期 <input id="semester" class="border rounded p-1" placeholder="例如 115 學年度第 1 學期"></label>
+          <label>讀回教師限制 <input id="settingsFile" type="file" accept=".json,application/json" onchange="readSettingsFile(this)" class="max-w-full"></label>
         </div>
-
-        <!-- 區塊 B：各領域「共同教學研究會 / 共同備課時段」 -->
-        <div class="space-y-3 bg-[#FFFDF8] p-4 rounded-xl border-2 border-[#EAD3BE]">
-          <h3 class="font-black text-base text-[#8C5324] flex items-center gap-2">
-            <span>👥 2. 全校各領域「共同教學研究會 / 共同備課」固定不排課時段</span>
-          </h3>
-          <p class="text-xs text-gray-600">在此設定的時段，<strong>該領域所有任課教師（含導師與專任）將全體空堂</strong>，絕不排課，以利全體出席會議：</p>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-            <div class="p-3 bg-white rounded-lg border border-gray-200 flex items-center justify-between">
-              <div>
-                <span class="font-bold text-gray-800 text-sm">國語文領域</span>
-                <div class="text-gray-500 mt-0.5">全體國文老師共同備課</div>
-              </div>
-              <select class="border p-1 rounded font-bold text-[#8C5324]">
-                <option selected>星期二 第 3~4 節 (不排課)</option>
-                <option>星期四 第 5~6 節 (不排課)</option>
-                <option>無特殊限制</option>
-              </select>
-            </div>
-
-            <div class="p-3 bg-white rounded-lg border border-gray-200 flex items-center justify-between">
-              <div>
-                <span class="font-bold text-gray-800 text-sm">數學領域</span>
-                <div class="text-gray-500 mt-0.5">全體數學老師教研會</div>
-              </div>
-              <select class="border p-1 rounded font-bold text-[#8C5324]">
-                <option selected>星期四 第 3~4 節 (不排課)</option>
-                <option>星期二 第 5~6 節 (不排課)</option>
-                <option>無特殊限制</option>
-              </select>
-            </div>
-
-            <div class="p-3 bg-white rounded-lg border border-gray-200 flex items-center justify-between">
-              <div>
-                <span class="font-bold text-gray-800 text-sm">自然科學領域 (理化/生物)</span>
-                <div class="text-gray-500 mt-0.5">全體自然科老師共同備課</div>
-              </div>
-              <select class="border p-1 rounded font-bold text-[#8C5324]">
-                <option selected>星期一 第 5~6 節 (不排課)</option>
-                <option>星期三 第 1~2 節 (不排課)</option>
-                <option>無特殊限制</option>
-              </select>
-            </div>
-
-            <div class="p-3 bg-white rounded-lg border border-gray-200 flex items-center justify-between">
-              <div>
-                <span class="font-bold text-gray-800 text-sm">英語文領域</span>
-                <div class="text-gray-500 mt-0.5">含雙語外師共同參與</div>
-              </div>
-              <select class="border p-1 rounded font-bold text-[#8C5324]">
-                <option selected>星期五 第 3~4 節 (不排課)</option>
-                <option>星期三 第 5~6 節 (不排課)</option>
-                <option>無特殊限制</option>
-              </select>
-            </div>
-          </div>
+        <div id="teacherConstraintList" class="space-y-3"></div>
+        <div class="flex flex-wrap gap-3">
+          <button id="addConstraint" disabled onclick="addTeacherConstraintRow()" class="px-4 py-2 rounded-lg border border-gray-500 disabled:opacity-50">新增教師限制</button>
+          <button id="exportSettings" disabled onclick="saveAndDownloadConfig()" class="px-4 py-2 rounded-lg bg-emerald-700 text-white disabled:opacity-50">儲存並匯出設定檔</button>
         </div>
-
-        <!-- 區塊 C：儲存並匯出設定 -->
-        <div class="flex items-center justify-between pt-2">
-          <div class="text-xs text-gray-500">
-            這些設定會自動轉為 Google Colab 與求解核心可直接辨識的約束參數。
-          </div>
-          <button onclick="saveAndDownloadConfig()" class="px-5 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700 shadow-md">
-            💾 儲存並匯出設定檔 (放入 Colab 直接執行)
-          </button>
-        </div>
+        <p id="configStatus" role="status" class="text-sm">請先載入配課 JSON。</p>
 
       </div>
     </section>
@@ -445,94 +348,99 @@
   </main>
 
   <script>
-    const mockTimetableData = {
-      "701": {
-        title: "701 班級課表",
-        homeroom: "陳國文 老師 (導師)",
-        grid: {
-          "1-1": { course: "國文", teacher: "陳國文", tag: "" },
-          "1-2": { course: "數學", teacher: "林數學", tag: "🔗 資源班抽離" },
-          "1-3": { course: "英語", teacher: "王英語", tag: "" },
-          "1-4": { course: "生物", teacher: "張自然", tag: "" },
-          "1-5": { course: "童軍", teacher: "何綜合", tag: "" },
-          "1-6": { course: "歷史", teacher: "吳社會", tag: "" },
-          "1-7": { course: "班活", teacher: "陳國文", tag: "" },
+    const DAYS = ['星期一', '星期二', '星期三', '星期四', '星期五'];
+    const PERIODS = [1, 2, 3, 4, 5, 6, 7];
+    const SLOT_PATTERN = /^[1-5]-[1-7]$/;
+    const SETTINGS_KEY = 'tyc-schedule.teacher-settings.v1';
+    let roster = [];
+    let timetable = null;
 
-          "2-1": { course: "英語", teacher: "王英語", tag: "" },
-          "2-2": { course: "國文", teacher: "陳國文", tag: "" },
-          "2-3": { course: "數學", teacher: "林數學", tag: "🔗 資源班抽離" },
-          "2-4": { course: "音樂", teacher: "趙藝術", tag: "" },
-          "2-5": { course: "地理", teacher: "吳社會", tag: "" },
-          "2-6": { course: "體育", teacher: "李體育", tag: "" },
-          "2-7": { course: "體育", teacher: "李體育", tag: "" },
+    function isRecord(value) {
+      return value !== null && typeof value === 'object' && !Array.isArray(value);
+    }
 
-          "3-1": { course: "數學", teacher: "林數學", tag: "🔗 資源班抽離" },
-          "3-2": { course: "國文", teacher: "陳國文", tag: "" },
-          "3-3": { course: "本土語", teacher: "分組跑班", tag: "閩/客二選一" },
-          "3-4": { course: "視覺", teacher: "趙藝術", tag: "" },
-          "3-5": { course: "生物", teacher: "張自然", tag: "" },
-          "3-6": { course: "輔導", teacher: "何綜合", tag: "" },
-          "3-7": { course: "社團", teacher: "全校跑班", tag: "" },
+    function nonempty(value) {
+      return typeof value === 'string' && value.trim().length > 0;
+    }
 
-          "4-1": { course: "國文", teacher: "陳國文", tag: "" },
-          "4-2": { course: "英語", teacher: "王英語", tag: "" },
-          "4-3": { course: "數學", teacher: "林數學", tag: "🔗 資源班抽離" },
-          "4-4": { course: "資訊", teacher: "劉科技", tag: "" },
-          "4-5": { course: "公民", teacher: "吳社會", tag: "" },
-          "4-6": { course: "生物", teacher: "張自然", tag: "" },
-          "4-7": { course: "自習", teacher: "陳國文", tag: "" },
+    async function readJson(input, statusId, apply) {
+      const file = input.files[0];
+      if (!file) return;
+      try {
+        const json = JSON.parse((await file.text()).replace(/^﻿/, ''));
+        apply(json);
+      } catch (error) {
+        document.getElementById(statusId).textContent =
+          error instanceof SyntaxError ? '檔案不是有效的 JSON。請檢查檔案後重試。' : error.message;
+      } finally {
+        input.value = '';
+      }
+    }
 
-          "5-1": { course: "數學", teacher: "林數學", tag: "🔗 資源班抽離" },
-          "5-2": { course: "英語", teacher: "王英語", tag: "" },
-          "5-3": { course: "國文", teacher: "陳國文", tag: "" },
-          "5-4": { course: "體育", teacher: "李體育", tag: "" },
-          "5-5": { course: "表藝", teacher: "趙藝術", tag: "" },
-          "5-6": { course: "家政", teacher: "何綜合", tag: "" },
-          "5-7": { course: "彈性", teacher: "陳國文", tag: "" },
+    function readResultFile(input) {
+      return readJson(input, 'resultStatus', applyTimetable);
+    }
+
+    function applyTimetable(result) {
+      if (!isRecord(result) || result.status !== 'success' || result.schema_version !== 1 ||
+          !['semester', 'settings_id', 'result_id', 'generated_at'].every(key => nonempty(result[key])) ||
+          !Number.isFinite(Date.parse(result.generated_at)) ||
+          !isRecord(result.data) || !Object.keys(result.data).length) {
+        throw new Error('請選擇 Colab 成功求解後下載的課表 JSON。原課表已保留。');
+      }
+
+      for (const [classId, data] of Object.entries(result.data)) {
+        if (!nonempty(classId) || !isRecord(data) || typeof data.homeroom !== 'string' || !isRecord(data.grid) ||
+            !Object.entries(data.grid).every(([slot, item]) => SLOT_PATTERN.test(slot) &&
+              isRecord(item) && nonempty(item.course) && nonempty(item.teacher) && typeof item.tag === 'string')) {
+          throw new Error('班級 ' + classId + ' 的導師或課節格式有誤。原課表已保留。');
         }
       }
-    };
 
-    function initOptions() {
       const select = document.getElementById('targetSelect');
-      select.innerHTML = '';
-      const grades = [7, 8, 9];
-      grades.forEach(g => {
-        for (let b = 1; b <= 8; b++) {
-          const classNum = `${g}0${b}`;
-          const opt = document.createElement('option');
-          opt.value = classNum;
-          opt.textContent = `${classNum} 班課表`;
-          select.appendChild(opt);
-        }
-      });
+      const selected = select.value;
+      const classIds = Object.keys(result.data).sort((a, b) => a.localeCompare(b, 'zh-TW', {numeric: true}));
+      select.replaceChildren(...classIds.map(id => new Option(id + ' 班課表', id)));
+      // 保留目前檢視的班級，缺少時明確顯示，避免切到其他班。
+      if (selected && !Object.hasOwn(result.data, selected)) {
+        select.add(new Option(selected + ' 班（未匯入）', selected));
+      }
+      select.value = selected || classIds[0];
+      timetable = result;
       renderTimetable();
     }
 
     function renderTimetable() {
       const classId = document.getElementById('targetSelect').value;
-      const data = mockTimetableData[classId] || mockTimetableData["701"];
-
-      document.getElementById('timetableTitle').textContent = `${classId} 班級課表`;
-      document.getElementById('timetableSubtitle').textContent = `115 學年度第 1 學期 • ${data.homeroom}`;
-
-      for (let day = 1; day <= 5; day++) {
-        for (let p = 1; p <= 7; p++) {
-          const cell = document.getElementById(`cell-${day}-${p}`);
-          if (!cell) continue;
-          const item = data.grid[`${day}-${p}`];
-          if (item) {
-            cell.innerHTML = `
-              <div class="flex flex-col items-center justify-center h-full">
-                <span class="course-badge">${item.course}</span>
-                <span class="teacher-badge">${item.teacher}</span>
-                ${item.tag ? `<span class="sync-tag">${item.tag}</span>` : ''}
-              </div>
-            `;
-          } else {
-            cell.innerHTML = '<span class="text-gray-300 text-xs">無</span>';
+      const data = timetable && Object.hasOwn(timetable.data, classId) ? timetable.data[classId] : null;
+      document.getElementById('timetableTitle').textContent = classId ? classId + ' 班級課表' : '班級課表';
+      document.getElementById('timetableSubtitle').textContent = data
+        ? timetable.semester + ' ／ 導師 ' + (data.homeroom || '未提供')
+        : (timetable ? '此班未包含在匯入結果。' : '');
+      document.getElementById('timetableEmail').disabled = !data;
+      for (let day = 1; day <= DAYS.length; day++) {
+        for (const period of PERIODS) {
+          const slot = day + '-' + period;
+          const cell = document.getElementById('cell-' + slot);
+          const item = data?.grid[slot];
+          cell.replaceChildren();
+          if (!item) continue;
+          const content = document.createElement('div');
+          content.className = 'flex flex-col items-center justify-center h-full';
+          for (const [value, className] of [[item.course, 'course-badge'], [item.teacher, 'teacher-badge'], [item.tag, 'sync-tag']]) {
+            if (!value) continue;
+            const span = document.createElement('span');
+            span.className = className;
+            span.textContent = value;
+            content.append(span);
           }
+          cell.append(content);
         }
+      }
+      if (timetable) {
+        const time = new Date(timetable.generated_at).toLocaleString('zh-TW', {timeZone: 'Asia/Taipei'});
+        document.getElementById('resultStatus').textContent = '已載入 ' + Object.keys(timetable.data).length +
+          ' 班 ／ ' + time + '（臺北時間） ／ 結果 ' + timetable.result_id + ' ／ 設定 ' + timetable.settings_id;
       }
     }
 
@@ -567,35 +475,165 @@
       }
     }
 
-    function addTeacherConstraintRow() {
-      const container = document.getElementById('teacherConstraintList');
-      const div = document.createElement('div');
-      div.className = "flex flex-wrap items-center gap-2 p-2.5 bg-white rounded-lg border border-gray-200 text-xs";
-      div.innerHTML = `
-        <span class="font-bold text-gray-700">教師姓名：</span>
-        <input type="text" placeholder="輸入教師姓名" class="border p-1 rounded font-bold w-28">
-        <span class="font-bold text-gray-700 ml-2">不可排時段：</span>
-        <select class="border p-1 rounded font-bold">
-          <option>星期一 上午 (不排課)</option>
-          <option>星期一 下午 (不排課)</option>
-          <option>星期二 上午 (不排課)</option>
-          <option>星期二 下午 (不排課)</option>
-          <option>星期三 下午 (不排課)</option>
-          <option>星期四 上午 (不排課)</option>
-          <option>星期四 下午 (不排課)</option>
-          <option>星期五 上午 (不排課)</option>
-          <option>星期五 下午 (不排課)</option>
-        </select>
-        <span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-bold ml-auto">
-          🔒 硬約束：絕對避開
-        </span>
-        <button onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-700 font-bold px-1">✕</button>
-      `;
-      container.appendChild(div);
+    const configStatus = document.getElementById('configStatus');
+    const constraintList = document.getElementById('teacherConstraintList');
+
+    function readAllocationFile(input) {
+      return readJson(input, 'configStatus', applyAllocation);
+    }
+
+    function applyAllocation(allocation) {
+      if (!isRecord(allocation) || !isRecord(allocation.teachers) ||
+          !Array.isArray(allocation.assignments) || !allocation.assignments.length) {
+        throw new Error('配課 JSON 須含教師名冊 teachers 與配課清單 assignments。');
+      }
+      const ids = [...new Set(allocation.assignments.map(item => item?.teacher))];
+      const nextRoster = ids.map(id => {
+        if (!nonempty(id) || !Object.hasOwn(allocation.teachers, id) || !isRecord(allocation.teachers[id])) {
+          throw new Error('配課中的教師 ' + (id ?? '（空白）') + ' 不在名冊。');
+        }
+        return [id, allocation.teachers[id].name || id];
+      });
+      const draft = collectRows();
+      roster = nextRoster;
+      if (!document.getElementById('semester').value && nonempty(allocation.semester)) {
+        document.getElementById('semester').value = allocation.semester;
+      }
+      constraintList.replaceChildren();
+      draft.forEach(addTeacherConstraintRow);
+      document.getElementById('addConstraint').disabled = false;
+      document.getElementById('exportSettings').disabled = false;
+      configStatus.textContent = '已載入 ' + roster.length + ' 位有配課的教師。';
+    }
+
+    function addTeacherConstraintRow(row = {}) {
+      const fieldset = document.createElement('fieldset');
+      fieldset.className = 'p-3 rounded-lg border border-gray-300 text-sm space-y-2';
+      fieldset.innerHTML = '<legend>教師限制</legend><div class="flex flex-wrap gap-3">' +
+        '<label>教師 <select class="teacher border rounded p-1"></select></label>' +
+        '<label>類型 <select class="mode border rounded p-1"><option value="blocked">不可授課</option>' +
+        '<option value="only">只能在所選時段授課</option></select></label>' +
+        '<button type="button" class="remove underline">移除此限制</button></div>';
+      const teachers = fieldset.querySelector('.teacher');
+      teachers.add(new Option('請選教師', ''));
+      roster.forEach(([id, name]) => teachers.add(new Option(name === id ? id : name + '（' + id + '）', id)));
+      if (row.teacher && !roster.some(([id]) => id === row.teacher)) {
+        teachers.add(new Option('未對應到配課：' + row.teacher, row.teacher));
+      }
+      teachers.value = row.teacher || '';
+      fieldset.querySelector('.mode').value = row.mode || 'blocked';
+      fieldset.querySelector('.remove').onclick = () => fieldset.remove();
+
+      DAYS.forEach((day, index) => {
+        const line = document.createElement('div');
+        line.className = 'flex flex-wrap items-center gap-2';
+        const label = document.createElement('span');
+        label.textContent = day;
+        line.append(label);
+        const boxes = PERIODS.map(period => {
+          const option = document.createElement('label');
+          const box = document.createElement('input');
+          box.type = 'checkbox';
+          box.value = (index + 1) + '-' + period;
+          box.checked = row.slots?.includes(box.value) ?? false;
+          box.setAttribute('aria-label', day + '第' + period + '節');
+          option.append(box, ' ' + period + '節');
+          line.append(option);
+          return box;
+        });
+        for (const [title, group] of [['上午', boxes.slice(0, 4)], ['下午', boxes.slice(4)]]) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'border rounded px-2 py-1';
+          button.textContent = title;
+          button.setAttribute('aria-label', day + title + '全選或取消');
+          button.onclick = () => {
+            const checked = group.some(box => !box.checked);
+            group.forEach(box => { box.checked = checked; });
+          };
+          line.append(button);
+        }
+        fieldset.append(line);
+      });
+      constraintList.append(fieldset);
+    }
+
+    function collectRows() {
+      return [...constraintList.children].map(row => ({
+        teacher: row.querySelector('.teacher').value,
+        mode: row.querySelector('.mode').value,
+        slots: [...row.querySelectorAll('input:checked')].map(box => box.value)
+      }));
+    }
+
+    function validateSettings(settings) {
+      if (!isRecord(settings) || settings.schema_version !== 1 || !nonempty(settings.semester) ||
+          !nonempty(settings.settings_id) || !Array.isArray(settings.constraints)) {
+        throw new Error('教師限制設定格式錯誤，請選擇由本頁匯出的 JSON。');
+      }
+      const seen = new Map();
+      settings.constraints.forEach((row, index) => {
+        if (!isRecord(row) || !nonempty(row.teacher) || !['blocked', 'only'].includes(row.mode) ||
+            !Array.isArray(row.slots) || !row.slots.length ||
+            !row.slots.every(slot => typeof slot === 'string' && SLOT_PATTERN.test(slot))) {
+          throw new Error('第 ' + (index + 1) + ' 筆限制須有教師、限制類型及有效節次。');
+        }
+        if (!seen.has(row.teacher)) seen.set(row.teacher, new Set());
+        if (seen.get(row.teacher).has(row.mode)) throw new Error('教師 ' + row.teacher + ' 的同類限制重複，請合併。');
+        seen.get(row.teacher).add(row.mode);
+      });
+    }
+
+    function applySettings(settings) {
+      validateSettings(settings);
+      document.getElementById('semester').value = settings.semester;
+      constraintList.replaceChildren();
+      settings.constraints.forEach(addTeacherConstraintRow);
+      const missing = settings.constraints.filter(row => !roster.some(([id]) => id === row.teacher));
+      configStatus.textContent = missing.length
+        ? '已讀入限制。請載入相符的配課資料並核對教師代碼。'
+        : '已讀入教師限制。請核對後匯出。';
+    }
+
+    function readSettingsFile(input) {
+      return readJson(input, 'configStatus', applySettings);
     }
 
     function saveAndDownloadConfig() {
-      alert("✅ 設定儲存成功！\n這些特定教師與領域會議條件已記錄，當您在 Google Colab 執行時，核心引擎將百分之百遵循這些規則進行排課！");
+      try {
+        const semester = document.getElementById('semester').value.trim();
+        if (!semester) throw new Error('請輸入學期。');
+        const settings = {
+          schema_version: 1,
+          semester,
+          settings_id: crypto.randomUUID(),
+          constraints: collectRows()
+        };
+        validateSettings(settings);
+        for (const row of settings.constraints) {
+          if (!roster.some(([id]) => id === row.teacher)) {
+            throw new Error('教師 ' + row.teacher + ' 未對應到配課，請重新選擇。');
+          }
+        }
+        const json = JSON.stringify(settings, null, 2);
+        let stored = true;
+        try {
+          localStorage.setItem(SETTINGS_KEY, json);
+        } catch {
+          stored = false;
+        }
+        const url = URL.createObjectURL(new Blob([json], {type: 'application/json'}));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'teacher_constraints.json';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        configStatus.textContent = stored
+          ? '已儲存並下載設定。請與原配課資料一同上傳 Colab。'
+          : '已下載設定。此瀏覽器無法保留草稿，下次可讀回匯出的檔案。';
+      } catch (error) {
+        configStatus.textContent = error.message;
+      }
     }
 
     function copyPrivateLineMsg(teacher,班級,科目,節次) {
@@ -613,12 +651,20 @@
 
     function sendTimetableEmail() {
       const classId = document.getElementById('targetSelect').value;
-      const subject = encodeURIComponent(`【教務處課務】115學年度第1學期 ${classId} 課表發布通知`);
-      const body = encodeURIComponent(`敬愛的同仁您好：\n\n檢送 115 學年度第 1 學期 ${classId} 班級正式課表，請查收。\n若對課務有任何疑問，歡迎隨時與教學組聯繫，感謝您的辛勞！\n\n教務處教學組 敬上`);
-      window.location.href = `mailto:?subject=${subject}&body=${body}`;
+      if (!timetable || !Object.hasOwn(timetable.data, classId)) return;
+      const subject = encodeURIComponent('【教務處課務】' + timetable.semester + ' ' + classId + ' 班課表');
+      const body = encodeURIComponent('敬愛的同仁您好：\n\n請查閱 ' + timetable.semester + ' ' + classId +
+        ' 班課表。若隨信提供課表，請先附上對應檔案。\n\n教務處教學組 敬上');
+      window.location.href = 'mailto:?subject=' + subject + '&body=' + body;
     }
 
-    window.onload = initOptions;
+    try {
+      const draft = localStorage.getItem(SETTINGS_KEY);
+      if (draft) applySettings(JSON.parse(draft));
+    } catch {
+      configStatus.textContent = '無法讀取本機草稿。可重新載入先前匯出的設定檔。';
+    }
+    renderTimetable();
   </script>
 </body>
 </html>

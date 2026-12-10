@@ -1,35 +1,110 @@
-import json
-import csv
-import io
-import time
+from datetime import datetime, timezone
+from uuid import uuid4
+
 from ortools.sat.python import cp_model
 
-def solve_tyc_schedule(config_data):
-    """
-    桃園國中 24 班 (701~908) 階層式排課求解引擎
-    特色：
-    1. 特教資源班 2~3 班同調抽離 (Math/Eng/Chinese 同時段同步)
-    2. 週三本土語 (閩/客) 局部班群同進同出 (701+702 等)
-    3. 體育課嚴格避開第 5 節 (夏日防呆軟約束)
-    4. 桃園授課節數核算 (國文導師 10/其他導師 12/專任 16~18)
-    """
-    model = cp_model.CpModel()
-    
-    # 基本參數
-    DAYS = [1, 2, 3, 4, 5]
-    PERIODS = [1, 2, 3, 4, 5, 6, 7]
-    CLASSES = config_data.get("classes", [f"{g}0{b}" for g in [7, 8, 9] for b in range(1, 9)])
+DAYS = range(1, 6)
+PERIODS = range(1, 8)
+SLOTS = {f"{d}-{p}" for d in DAYS for p in PERIODS}
+
+
+def read_constraints(teachers, classes, assignments, settings):
+    if not isinstance(teachers, dict) or not isinstance(classes, list) or not classes:
+        raise ValueError("請提供教師名冊及班級清單。")
+    if (any(not isinstance(c, str) or not c.strip() for c in classes)
+            or len(set(classes)) != len(classes)):
+        raise ValueError("班級代碼空白、格式不符或重複。")
+    if any(not isinstance(info, dict) or not isinstance(info.get("name", t), str)
+           or not info.get("name", t).strip()
+           for t, info in teachers.items()):
+        raise ValueError("教師名冊格式錯誤。")
+    if not isinstance(assignments, list) or not assignments:
+        raise ValueError("請提供配課清單。")
+
+    totals = {}
+    for index, assignment in enumerate(assignments, 1):
+        if not isinstance(assignment, dict):
+            raise ValueError(f"配課第 {index} 項格式不符。")
+        teacher = assignment.get("teacher")
+        if not isinstance(teacher, str) or teacher not in teachers:
+            raise ValueError(f"配課第 {index} 項的教師 {teacher} 不在名冊。")
+        if assignment.get("class_id") not in classes:
+            raise ValueError(f"配課第 {index} 項的班級不在班級清單。")
+        subject, periods = assignment.get("subject"), assignment.get("periods")
+        if (not isinstance(subject, str) or not subject.strip()
+                or type(periods) is not int or not 1 <= periods <= len(SLOTS)):
+            raise ValueError(f"配課第 {index} 項須提供科目及 1 至 35 的整數節數。")
+        totals[teacher] = totals.get(teacher, 0) + periods
+
+    if (not isinstance(settings, dict) or settings.get("schema_version") != 1
+            or not isinstance(settings.get("constraints"), list)
+            or any(not isinstance(settings.get(key), str) or not settings[key].strip()
+                   for key in ("semester", "settings_id"))):
+        raise ValueError("設定檔格式錯誤，請重新由網頁匯出。")
+
+    allowed = {teacher: SLOTS.copy() for teacher in totals}
+    seen = set()
+    for row in settings["constraints"]:
+        if not isinstance(row, dict):
+            raise ValueError("教師限制項目格式錯誤。")
+        teacher, mode, slots = (row.get(key) for key in ("teacher", "mode", "slots"))
+        if not isinstance(teacher, str) or teacher not in totals:
+            raise ValueError(f"限制中的教師 {teacher} 未對應到任何配課。")
+        if (mode not in ("blocked", "only") or not isinstance(slots, list) or not slots
+                or any(not isinstance(slot, str) or slot not in SLOTS for slot in slots)):
+            raise ValueError(f"教師 {teacher} 的限制類型或節次不正確。")
+        if (teacher, mode) in seen:
+            raise ValueError(f"教師 {teacher} 的同類限制重複，請合併成一筆。")
+        seen.add((teacher, mode))
+        if mode == "only":
+            allowed[teacher].intersection_update(slots)
+        else:
+            allowed[teacher].difference_update(slots)
+    for teacher, needed in totals.items():
+        capacity = len(allowed[teacher])
+        if needed > capacity:
+            name = teachers[teacher].get("name", teacher)
+            raise ValueError(f"教師 {name}（{teacher}）需排 {needed} 節，可授課時段只有 {capacity} 節。")
+    return allowed
+
+
+def solve_tyc_schedule(config_data, settings=None):
+    """以配課資料和教師可授課限制求解週課表。"""
+    if not isinstance(config_data, dict):
+        return {"status": "invalid", "message": "配課資料必須是 JSON 物件。"}
+    CLASSES = config_data.get("classes", [f"{g}0{b}" for g in (7, 8, 9) for b in range(1, 9)])
     TEACHERS = config_data.get("teachers", {})
     ASSIGNMENTS = config_data.get("assignments", [])
-    SYNC_GROUPS = config_data.get("sync_groups", []) # 特教抽離同調群組
-    WED_GROUPS = config_data.get("wed_groups", [])   # 週三本土語跑班
-    
+    SYNC_GROUPS = config_data.get("sync_groups", [])
+    WED_GROUPS = config_data.get("wed_groups", [])
+    homerooms = config_data.get("homerooms", {})
+    if settings is None:
+        settings = {"schema_version": 1, "semester": config_data.get("semester", "未指定學期"),
+                    "settings_id": str(uuid4()), "constraints": []}
+    try:
+        allowed = read_constraints(TEACHERS, CLASSES, ASSIGNMENTS, settings)
+        if not isinstance(homerooms, dict) or any(not isinstance(name, str) for name in homerooms.values()):
+            raise ValueError("導師資料格式錯誤。")
+        for groups in (SYNC_GROUPS, WED_GROUPS):
+            if not isinstance(groups, list) or any(
+                not isinstance(group, dict) or not isinstance(group.get("subject"), str)
+                or not isinstance(group.get("classes"), list)
+                or any(c not in CLASSES for c in group["classes"])
+                for group in groups
+            ):
+                raise ValueError("資源班同步或週三本土語群組資料格式錯誤。")
+    except ValueError as exc:
+        return {"status": "invalid", "message": str(exc)}
+    model = cp_model.CpModel()
+
     # 建立決策變數 x[assignment_idx, day, period]
     x = {}
     for a_idx, a in enumerate(ASSIGNMENTS):
         for d in DAYS:
             for p in PERIODS:
                 x[a_idx, d, p] = model.NewBoolVar(f"x_{a_idx}_{d}_{p}")
+                if f"{d}-{p}" not in allowed[a["teacher"]]:
+                    model.Add(x[a_idx, d, p] == 0)
                 
     # 限制條件 1：每堂配課每週節數必須排滿
     for a_idx, a in enumerate(ASSIGNMENTS):
@@ -43,11 +118,11 @@ def solve_tyc_schedule(config_data):
                 if c_assigns:
                     model.Add(sum(x[a_idx, d, p] for a_idx in c_assigns) <= 1)
                     
-    # 限制條件 3：同一教師在同一時段至多一堂課 (教師互斥，除非協同教學)
+    # 限制條件 3：同一教師在同一時段至多一堂課
     for t_name in TEACHERS:
         for d in DAYS:
             for p in PERIODS:
-                t_assigns = [a_idx for a_idx, a in enumerate(ASSIGNMENTS) if a["teacher"] == t_name and not a.get("co_teaching", False)]
+                t_assigns = [a_idx for a_idx, a in enumerate(ASSIGNMENTS) if a["teacher"] == t_name]
                 if t_assigns:
                     model.Add(sum(x[a_idx, d, p] for a_idx in t_assigns) <= 1)
 
@@ -99,14 +174,15 @@ def solve_tyc_schedule(config_data):
     solver.parameters.max_time_in_seconds = 60.0 # 60秒超時限制
     solver.parameters.num_workers = 8
     
-    print("🚀 啟動 Google OR-Tools CP-SAT 求解器...")
+    print("啟動 Google OR-Tools CP-SAT 求解器。")
     status = solver.Solve(model)
     
     if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
-        print(f"✅ 成功找到排課可行解！(狀態: {'最佳解' if status == cp_model.OPTIMAL else '可行解'})")
+        print(f"成功找到排課可行解！(狀態: {'最佳解' if status == cp_model.OPTIMAL else '可行解'})")
         result = {}
         for c in CLASSES:
-            result[c] = {"title": f"{c} 班級課表", "homeroom": TEACHERS.get(c, {}).get("homeroom", "導師"), "grid": {}}
+            homeroom = homerooms.get(c, TEACHERS.get(c, {}).get("homeroom", ""))
+            result[c] = {"title": f"{c} 班級課表", "homeroom": homeroom, "grid": {}}
             
         for a_idx, a in enumerate(ASSIGNMENTS):
             for d in DAYS:
@@ -121,10 +197,21 @@ def solve_tyc_schedule(config_data):
                             
                         result[c_id]["grid"][f"{d}-{p}"] = {
                             "course": a["subject"],
-                            "teacher": a["teacher"],
+                            "teacher": TEACHERS[a["teacher"]].get("name", a["teacher"]),
+                            "teacher_id": a["teacher"],
                             "tag": tag
                         }
-        return {"status": "success", "data": result}
-    else:
-        print("❌ 條件過於嚴苛，無可行解！")
-        return {"status": "infeasible"}
+        return {
+            "status": "success",
+            "schema_version": 1,
+            "semester": settings["semester"],
+            "settings_id": settings["settings_id"],
+            "result_id": str(uuid4()),
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "data": result,
+        }
+    if status == cp_model.INFEASIBLE:
+        return {"status": "infeasible", "message": "配課與硬限制無法同時滿足，請檢查班級、教師及同步課節。"}
+    if status == cp_model.MODEL_INVALID:
+        return {"status": "invalid", "message": "排課模型無效，請檢查配課及群組設定。"}
+    return {"status": "timeout", "message": "求解時限內未找到解，尚無法判定是否有可行課表。"}
