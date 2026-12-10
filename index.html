@@ -172,7 +172,7 @@
             ⚙️ 精準排課條件設定
           </button>
           <button id="btnTabSub" onclick="switchMainTab('substitution')" class="px-3 py-1.5 text-xs font-bold rounded-lg text-gray-600 hover:text-gray-900">
-            🔔 今日調代課看板
+            🔔 學期中調代課
           </button>
         </div>
 
@@ -333,45 +333,39 @@
       </div>
     </section>
 
-    <!-- 頁籤三：今日調代課專屬數位看板 (方案 C) -->
     <section id="sectionSubstitution" class="space-y-4 hidden">
-      <div class="main-card p-6">
-        <div class="flex flex-wrap items-center justify-between border-b pb-4 mb-4 gap-3">
-          <div>
-            <h2 class="text-2xl font-black">🔔 今日調代課公告看板 (即時看板)</h2>
-            <p class="text-xs text-gray-500 mt-1">老師們可隨時自行查閱，不需在 LINE 大群組被標記，充分保護隱私</p>
-          </div>
-          <div class="flex items-center gap-2 no-print">
-            <button onclick="window.print()" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-gray-700 text-white">
-              🖨️ 印今日代課單
-            </button>
-          </div>
+      <div class="main-card p-4 sm:p-6 space-y-4">
+        <h2 class="text-2xl font-bold">請假與代課</h2>
+        <div class="flex flex-wrap items-end gap-3">
+          <label class="text-sm">日期
+            <input type="date" id="subDate" onchange="loadSubstitutionDay()" class="block border rounded p-2">
+          </label>
+          <label class="text-sm">請假教師
+            <select id="subOriginal" disabled onchange="renderLeaveLessons()" class="block border rounded p-2"></select>
+          </label>
+          <button type="button" onclick="loadSubstitutionDay()" class="border rounded px-3 py-2">讀取最新課表</button>
         </div>
-
-        <div class="space-y-3">
-          <div class="p-4 rounded-xl border-2 border-amber-200 bg-amber-50/60 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-amber-200 text-amber-900">公假派代</span>
-              <div>
-                <div class="font-bold text-gray-900">
-                  803 第 3 節【數學】 ➜ 代課教師：<span class="text-indigo-700 text-lg font-black underline">李美華 老師</span>
-                </div>
-                <div class="text-xs text-gray-500 mt-0.5">
-                  原授課教師：王大明 老師 (領域研習公假) • 地點：803 教室
-                </div>
-              </div>
-            </div>
-            <div class="flex items-center gap-2">
-              <button onclick="triggerDirectEmail('李美華', '803', '數學', '第3節')" class="text-xs px-2.5 py-1 rounded bg-white border border-gray-300 font-bold hover:bg-gray-50 text-indigo-700">
-                ✉️ 寄信提醒該師
-              </button>
-              <button onclick="copyPrivateLineMsg('李美華', '803', '數學', '第3節')" class="text-xs px-2.5 py-1 rounded bg-emerald-600 text-white font-bold hover:bg-emerald-700">
-                📋 複製私LINE訊息
-              </button>
-            </div>
-          </div>
+        <p id="subStatus" role="status" class="text-sm"></p>
+        <fieldset id="subLessons" class="space-y-2"></fieldset>
+        <div id="subChoices" class="space-y-3"></div>
+        <button id="subApprove" disabled onclick="approveSubstitutions()" class="bg-emerald-700 text-white rounded px-4 py-2 disabled:opacity-40">核准選取的代課</button>
+      </div>
+      <div class="main-card p-4 sm:p-6 space-y-3">
+        <h3 id="actualTitle" class="text-xl font-bold">指定日期實際課表</h3>
+        <div class="flex flex-wrap gap-3">
+          <label class="text-sm">實際課表檢視
+            <select id="actualMode" onchange="updateActualTargets()" class="border rounded p-1.5">
+              <option value="class">班級</option><option value="teacher">教師</option>
+            </select>
+          </label>
+          <label class="text-sm">對象
+            <select id="actualTarget" onchange="renderActualTimetable()" class="border rounded p-1.5"></select>
+          </label>
         </div>
-
+        <table class="w-full text-left">
+          <thead><tr class="border-b"><th class="p-2" scope="col">節次</th><th class="p-2" scope="col">實際授課</th></tr></thead>
+          <tbody id="actualGrid"></tbody>
+        </table>
       </div>
     </section>
 
@@ -774,6 +768,7 @@
         btnConfig.className = "px-3 py-1.5 text-xs font-bold rounded-lg bg-white shadow-sm text-gray-800";
       } else {
         secSub.classList.remove('hidden');
+        if (activeDay?.schedule !== timetable) loadSubstitutionDay();
         btnSub.className = "px-3 py-1.5 text-xs font-bold rounded-lg bg-white shadow-sm text-gray-800";
       }
     }
@@ -943,17 +938,306 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    function copyPrivateLineMsg(teacher,班級,科目,節次) {
-      const text = `${teacher}老師您好～不好意思打擾您！想跟您拜託一件事，這週因同仁公假研習，教學組有為您排定一節 ${班級} ${科目} (${節次}) 的代課。鐘點費都已經幫您造冊算好了，代課憑單也放在教務處您的信箱，真的非常謝謝老師的熱心幫忙，辛苦您了！🙏`;
-      navigator.clipboard.writeText(text).then(() => {
-        alert(`已複製私 LINE 話語！\n您可直接打開 LINE 私訊貼給 ${teacher} 老師：\n\n「${text}」`);
+    const subDate = document.getElementById('subDate');
+    const subOriginal = document.getElementById('subOriginal');
+    const subLessons = document.getElementById('subLessons');
+    const subChoices = document.getElementById('subChoices');
+    const subStatus = document.getElementById('subStatus');
+    const subApprove = document.getElementById('subApprove');
+    const actualMode = document.getElementById('actualMode');
+    const actualTarget = document.getElementById('actualTarget');
+    const actualGrid = document.getElementById('actualGrid');
+    let activeDay = null;
+    let dayLoad = 0;
+    let approving = false;
+    let database;
+    const approvalsChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('tyc-schedule-approvals') : null;
+    subDate.value = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Taipei'}).format(new Date());
+
+    if (approvalsChannel) {
+      approvalsChannel.onmessage = async ({data: key}) => {
+        const view = activeDay;
+        if (view?.key !== key) return;
+        try {
+          const updated = await accessDay(key);
+          if (activeDay === view && updated && updated.revision > view.record.revision) {
+            view.record = updated;
+            renderActualTimetable();
+            // 保留承辦人已選草稿，核准時以交易內最新紀錄再驗證。
+            subStatus.textContent = '此日已有新異動。核准時會重新檢查已選人選。';
+          }
+        } catch {
+          subStatus.textContent = '無法讀取最新實際課表，請重新整理。';
+        }
+      };
+    }
+
+    function openSubstitutionDatabase() {
+      if (!database) {
+        database = new Promise((resolve, reject) => {
+          const request = indexedDB.open('tyc-schedule-substitutions', 1);
+          request.onupgradeneeded = () => request.result.createObjectStore('days');
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        }).catch(error => {
+          database = undefined;
+          throw error;
+        });
+      }
+      return database;
+    }
+
+    // 讀取現況、驗衝與寫入同一筆日期紀錄，讓同瀏覽器的多分頁依序核准。
+    async function accessDay(key, update) {
+      const connection = await openSubstitutionDatabase();
+      return new Promise((resolve, reject) => {
+        const transaction = connection.transaction('days', update ? 'readwrite' : 'readonly');
+        const store = transaction.objectStore('days');
+        const request = store.get(key);
+        let result, failure;
+        request.onsuccess = () => {
+          result = request.result;
+          if (!update) return;
+          try {
+            result = update(result);
+            store.put(result, key);
+          } catch (error) {
+            failure = error;
+            transaction.abort();
+          }
+        };
+        transaction.oncomplete = () => resolve(result);
+        transaction.onabort = () => reject(failure || transaction.error || new Error('無法儲存實際課表。'));
       });
     }
 
-    function triggerDirectEmail(teacher,班級,科目,節次) {
-      const subject = encodeURIComponent(`【教務處代課提醒】${teacher}老師您好，您有受指派代課通知`);
-      const body = encodeURIComponent(`敬愛的 ${teacher} 老師您好：\n\n感謝您的熱心協助！提醒您本週有以下代課課務：\n• 班級：${班級}\n• 科目：${科目}\n• 節次：${節次}\n\n代課鐘點費已同步列入本月結算清冊，代課憑單亦已置於教務處您的信箱，非常感謝您的幫忙！\n\n教務處教學組 敬上`);
-      window.location.href = `mailto:?subject=${subject}&body=${body}`;
+    function weekdayOf(date) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return 0;
+      const parsed = new Date(date + 'T00:00:00Z');
+      if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) return 0;
+      const day = parsed.getUTCDay();
+      return day >= 1 && day <= 5 ? day : 0;
+    }
+
+    async function loadSubstitutionDay() {
+      const token = ++dayLoad;
+      const schedule = timetable;
+      const date = subDate.value;
+      const weekday = weekdayOf(date);
+      const selectedTarget = actualTarget.value;
+      activeDay = null;
+      subOriginal.disabled = true;
+      subOriginal.replaceChildren(new Option('請選擇教師', ''));
+      renderLeaveLessons();
+      updateActualTargets();
+      if (!schedule || !weekday) {
+        subStatus.textContent = schedule ? '請選擇週一至週五的日期。' : '請先從課表頁匯入排課結果。';
+        return;
+      }
+      subStatus.textContent = '正在讀取實際課表。';
+      const key = JSON.stringify([schedule.result_id, date]);
+      const slots = PERIODS.map(period => weekday + '-' + period);
+      const baseData = Object.fromEntries(Object.entries(schedule.data).map(([classId, info]) => [
+        classId, {...info, grid: Object.fromEntries(slots.filter(slot => info.grid[slot]).map(slot => [slot, info.grid[slot]]))}
+      ]));
+      try {
+        const saved = await accessDay(key);
+        if (token !== dayLoad || timetable !== schedule) return;
+        const teachers = teacherSchedules(schedule.data);
+        activeDay = {key, date, slots, schedule, teachers, baseData, record: saved || {revision: 0, data: baseData}};
+        for (const [id, {name}] of teachers) subOriginal.add(new Option(name + '（' + id + '）', id));
+        subOriginal.disabled = !schedule.swap_rules;
+        renderLeaveLessons();
+        updateActualTargets(selectedTarget);
+        subStatus.textContent = schedule.swap_rules
+          ? date + ' 已載入，核准紀錄限本瀏覽器與本課表版本。'
+          : '此結果缺少授課時段限制。請用新版引擎產出課表後再安排代課。';
+      } catch {
+        if (token === dayLoad) subStatus.textContent = '無法讀取本機實際課表。請確認瀏覽器允許網站儲存資料。';
+      }
+    }
+
+    function dayLessons(data) {
+      return Object.entries(data).flatMap(([classId, {grid}]) =>
+        Object.entries(grid).map(([slot, lesson]) => ({classId, slot, lesson})));
+    }
+
+    function renderLeaveLessons() {
+      subLessons.replaceChildren();
+      subChoices.replaceChildren();
+      subApprove.disabled = true;
+      if (!activeDay || !subOriginal.value) return;
+      const lessons = dayLessons(activeDay.record.data).filter(({lesson}) =>
+        lesson.teacher_id === subOriginal.value && !lesson.substitution);
+      const legend = document.createElement('legend');
+      legend.textContent = '請假節次';
+      legend.className = 'font-bold';
+      subLessons.append(legend);
+      if (!lessons.length) {
+        const empty = document.createElement('p');
+        empty.textContent = '此教師當日沒有可選的原授課節次。';
+        subLessons.append(empty);
+      }
+      for (const {classId, slot, lesson} of lessons.sort((a, b) => a.slot.localeCompare(b.slot))) {
+        const label = document.createElement('label');
+        label.className = 'block';
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.dataset.classId = classId;
+        box.dataset.slot = slot;
+        box.onchange = renderSubstituteChoices;
+        label.append(box, ' ' + slotLabel(slot) + ' ／ ' + classId + ' 班 ' + lesson.course);
+        subLessons.append(label);
+      }
+    }
+
+    function eligibleSubstitutes(view, data, slot, originalId, course) {
+      const day = dayLessons(data);
+      const loads = new Map();
+      const unavailable = new Set([originalId]);
+      for (const entry of day) {
+        const id = entry.lesson.teacher_id;
+        loads.set(id, (loads.get(id) || 0) + 1);
+        if (entry.slot !== slot) continue;
+        unavailable.add(id);
+        if (entry.lesson.substitution) unavailable.add(entry.lesson.substitution.originalId);
+      }
+      const options = [];
+      for (const [id, teacher] of view.teachers) {
+        if (unavailable.has(id) || !view.schedule.swap_rules.allowed_slots[id]?.includes(slot)) continue;
+        const sameSubject = [...teacher.grid.values()].some(lessons => lessons.some(item => item.course === course));
+        options.push({id, name: teacher.name, sameSubject, load: loads.get(id) || 0});
+      }
+      return options.sort((a, b) => Number(b.sameSubject) - Number(a.sameSubject) ||
+        a.load - b.load || a.name.localeCompare(b.name, 'zh-TW'));
+    }
+
+    function renderSubstituteChoices() {
+      const prior = new Map([...subChoices.querySelectorAll('select')].map(select =>
+        [JSON.stringify([select.dataset.classId, select.dataset.slot]), select.value]));
+      subChoices.replaceChildren();
+      const view = activeDay;
+      if (!view) return;
+      for (const {dataset: {classId, slot}} of subLessons.querySelectorAll('input:checked')) {
+        const lesson = view.record.data[classId].grid[slot];
+        if (lesson.substitution) continue;
+        const options = eligibleSubstitutes(view, view.record.data, slot, lesson.teacher_id, lesson.course);
+        const label = document.createElement('label');
+        label.className = 'block text-sm';
+        label.textContent = classId + ' 班 ' + slotLabel(slot) + ' ' + lesson.course + ' 代課教師';
+        const select = document.createElement('select');
+        Object.assign(select.dataset, {classId, slot, originalId: lesson.teacher_id, assignmentId: lesson.assignment_id});
+        select.className = 'block border rounded p-2 max-w-full';
+        select.add(new Option(options.length ? '請選擇代課教師' : '此節沒有可用人選', ''));
+        for (const option of options) {
+          select.add(new Option(option.name + '（' + option.id + '）／當日 ' + option.load + ' 節' +
+            (option.sameSubject ? '／同科' : ''), option.id));
+        }
+        const previous = prior.get(JSON.stringify([classId, slot]));
+        if (options.some(option => option.id === previous)) select.value = previous;
+        select.onchange = syncApproveButton;
+        label.append(select);
+        subChoices.append(label);
+      }
+      syncApproveButton();
+    }
+
+    function syncApproveButton() {
+      const choices = [...subChoices.querySelectorAll('select')];
+      const pickedCount = subLessons.querySelectorAll('input:checked').length;
+      subApprove.disabled = approving || !choices.length || choices.length !== pickedCount ||
+        choices.some(select => !select.value);
+    }
+
+    async function approveSubstitutions() {
+      if (approving || subApprove.disabled || !activeDay) return;
+      const view = activeDay;
+      const choices = [...subChoices.querySelectorAll('select')].map(select =>
+        ({...select.dataset, substituteId: select.value}));
+      approving = true;
+      syncApproveButton();
+      try {
+        const updated = await accessDay(view.key, saved => {
+          const data = structuredClone(saved?.data || view.baseData);
+          for (const {classId, slot, originalId, assignmentId, substituteId} of choices) {
+            const lesson = data[classId]?.grid[slot];
+            const label = classId + ' 班 ' + slotLabel(slot);
+            if (!lesson || lesson.substitution || lesson.teacher_id !== originalId ||
+                String(lesson.assignment_id) !== assignmentId) {
+              throw new Error(label + ' 已被異動，本次未核准。請讀取最新課表。');
+            }
+            const candidate = eligibleSubstitutes(view, data, slot, originalId, lesson.course)
+              .find(option => option.id === substituteId);
+            if (!candidate) {
+              throw new Error(label + ' 的代課人選已不可排（衝堂、請假或禁排），本次未核准。');
+            }
+            data[classId].grid[slot] = {
+              ...lesson, teacher_id: substituteId, teacher: candidate.name,
+              substitution: {originalId, originalName: lesson.teacher, approvedAt: new Date().toISOString()}
+            };
+          }
+          return {data, revision: (saved?.revision || 0) + 1};
+        });
+        approvalsChannel?.postMessage(view.key);
+        if (activeDay === view) {
+          view.record = updated;
+          renderLeaveLessons();
+          renderActualTimetable();
+          subStatus.textContent = view.date + ' 已核准 ' + choices.length + ' 節，實際課表已更新。';
+        }
+      } catch (error) {
+        if (activeDay === view) subStatus.textContent = error.message || '無法核准，本次未儲存。';
+      } finally {
+        approving = false;
+        syncApproveButton();
+      }
+    }
+
+    function updateActualTargets(selected = actualTarget.value) {
+      const options = activeDay
+        ? (actualMode.value === 'class'
+          ? Object.keys(activeDay.record.data).sort().map(id => new Option(id + ' 班', id))
+          : [...activeDay.teachers].map(([id, {name}]) => new Option(name + '（' + id + '）', id)))
+        : [];
+      actualTarget.replaceChildren(...options);
+      actualTarget.disabled = !options.length;
+      if (options.some(option => option.value === selected)) actualTarget.value = selected;
+      renderActualTimetable();
+    }
+
+    function renderActualTimetable() {
+      const view = activeDay;
+      const title = document.getElementById('actualTitle');
+      actualGrid.replaceChildren();
+      title.textContent = view ? view.date + ' 實際課表' : '指定日期實際課表';
+      if (!view || !actualTarget.value) return;
+      const target = actualTarget.value;
+      const classes = view.record.data;
+      const teacherView = actualMode.value === 'teacher';
+      const lessons = dayLessons(classes);
+      for (const slot of view.slots) {
+        const row = actualGrid.insertRow();
+        row.dataset.slot = slot;
+        row.className = 'border-b';
+        const heading = document.createElement('th');
+        heading.scope = 'row';
+        heading.className = 'p-2';
+        heading.textContent = slotLabel(slot);
+        row.append(heading);
+        const matches = lessons.filter(entry => entry.slot === slot &&
+          (teacherView
+            ? (entry.lesson.teacher_id === target || entry.lesson.substitution?.originalId === target)
+            : entry.classId === target));
+        const content = row.insertCell();
+        content.className = 'p-2';
+        content.textContent = matches.length ? matches.map(({classId, lesson}) => {
+          const sub = lesson.substitution;
+          if (!sub) return classId + ' 班 ' + lesson.course + ' ／ ' + lesson.teacher;
+          return classId + ' 班 ' + lesson.course + (teacherView && sub.originalId === target
+            ? ' ／ 請假，由 ' + lesson.teacher + ' 代課'
+            : ' ／ ' + lesson.teacher + '（代課，原任 ' + sub.originalName + '）');
+        }).join('、') : '空堂';
+      }
     }
 
     function sendTimetableEmail() {
