@@ -3,1631 +3,1483 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>桃園國中智慧排課與調代課工作站 - 完整自訂與排課設定</title>
+  <title>桃園國中智慧排課與調代課工作站 (滿版 A4 三風格版)</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Excel (XLSX) 解析與匯出 -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&family=Noto+Sans+TC:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 
   <style>
+    /* =========================================================
+       共用字級變數 (可由字級微調按鈕動態控制)
+       ========================================================= */
     :root {
-      --font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
-      --bg-color: #FFF9F2;
-      --bg-pattern: radial-gradient(#F3E1D5 1.5px, transparent 1.5px);
-      --container-bg: #FFFFFF;
-      --border-color: #8C5324;
-      --header-bg: #FFE5D9;
-      --header-mon: #FFCAD4;
-      --header-tue: #FFF1C5;
-      --header-wed: #D8F3DC;
-      --header-thu: #D0F4DE;
-      --header-fri: #E8DFF5;
-      --period-bg: #FFF9EC;
-      --period-tag-bg: #FDE2B8;
-      --period-tag-text: #7A3E00;
-      --period-tag-radius: 999px;
-      --morning-bg: #FFF9E6;
-      --lunch-bg: #EBF5FF;
-      --course-color: #3E2723;
-      --course-spacing: 0.03em;
-      --teacher-size: 15px;
-      --teacher-weight: 700;
-      --table-frame-radius: 18px;
-      --table-frame-width: 3px;
-      --bell-time-color: #556578;
-      --header-text: #8C5324;
-      --cell-bg: #FFFFFF;
-      --cell-hover: #FFFDF8;
-      --text-main: #3D2614;
-      --text-sub: #8C5324;
-      --accent-btn: #E07A5F;
-      --tag-bg: #F4E8DE;
+      --course-font-size: 26px;
+      --teacher-font-size: 15px;
     }
 
+    /* =========================================================
+       主題一：日系可愛風格版 (完全還原 可愛風格版.html)
+       ========================================================= */
+    body.theme-cute {
+      font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+      background-color: #FFF9F2;
+      background-image: radial-gradient(#F3E1D5 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+      color: #4A3E3D;
+      --card-outer-border: 4px solid #F6BD60;
+      --card-outer-radius: 24px;
+      --card-print-border: 3.5px solid #8C5324;
+      --card-print-radius: 20px;
+      --table-container-border: 3px solid #8C5324;
+      --table-container-radius: 18px;
+      --cell-border: 2px solid #8C5324;
+      --th-time-bg: #FFE5D9;
+      --th-mon-bg: #FFCAD4;
+      --th-tue-bg: #FFF1C5;
+      --th-wed-bg: #D8F3DC;
+      --th-thu-bg: #D0F4DE;
+      --th-fri-bg: #E8DFF5;
+      --th-text: #4A3E3D;
+      --morning-row-bg: #FFF9E6;
+      --morning-time-bg: #FFF2DE;
+      --morning-text: #6B4219;
+      --morning-time-text: #7F4F24;
+      --lunch-row-bg: #EBF5FF;
+      --lunch-time-bg: #D9EDFF;
+      --lunch-text: #0C4A6E;
+      --lunch-sep: #7DD3FC;
+      --period-col-bg: #FFF9EC;
+      --period-pill-bg: #FDE2B8;
+      --period-pill-text: #7A3E00;
+      --period-pill-border: none;
+      --period-pill-radius: 9999px;
+      --period-time-text: #57534E;
+      --course-text: #3E2723;
+      --teacher-text: #8C5324;
+      --placeholder-course: #E2CEBE;
+      --placeholder-teacher: #ECDCCE;
+      --cell-hover-bg: #FFFDF8;
+    }
+
+    /* =========================================================
+       主題二：極簡黑白高對比課表 (完全還原 簡約黑白課表.html)
+       ========================================================= */
     body.theme-minimal {
-      --font-family: 'Plus Jakarta Sans', 'Noto Sans TC', sans-serif;
-      --bg-color: #F8FAFC;
-      --bg-pattern: none;
-      --container-bg: #FFFFFF;
-      --border-color: #000000;
-      --header-bg: #FFFFFF;
-      --header-text: #000000;
-      --bell-time-color: #475569;
-      --cell-bg: #FFFFFF;
-      --cell-hover: #F8FAFC;
-      --text-main: #000000;
-      --text-sub: #374151;
-      --period-bg: #FFFFFF;
-      --period-tag-bg: #FFFFFF;
-      --period-tag-text: #000000;
-      --period-tag-radius: 2px;
-      --morning-bg: #FFFFFF;
-      --lunch-bg: #FFFFFF;
-      --course-color: #000000;
-      --course-spacing: 0.04em;
-      --teacher-size: 14px;
-      --teacher-weight: 600;
-      --table-frame-radius: 6px;
-      --table-frame-width: 2.5px;
-      --tag-bg: #F1F5F9;
+      font-family: 'Plus Jakarta Sans', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F8FAFC;
+      background-image: none;
+      color: #000000;
+      --card-outer-border: 2px solid #000000;
+      --card-outer-radius: 6px;
+      --card-print-border: 2.5px solid #000000;
+      --card-print-radius: 6px;
+      --table-container-border: 2.5px solid #000000;
+      --table-container-radius: 6px;
+      --cell-border: 2px solid #000000;
+      --th-time-bg: #FFFFFF;
+      --th-mon-bg: #FFFFFF;
+      --th-tue-bg: #FFFFFF;
+      --th-wed-bg: #FFFFFF;
+      --th-thu-bg: #FFFFFF;
+      --th-fri-bg: #FFFFFF;
+      --th-text: #000000;
+      --morning-row-bg: #FFFFFF;
+      --morning-time-bg: #FFFFFF;
+      --morning-text: #000000;
+      --morning-time-text: #000000;
+      --lunch-row-bg: #FFFFFF;
+      --lunch-time-bg: #FFFFFF;
+      --lunch-text: #000000;
+      --lunch-sep: #94A3B8;
+      --period-col-bg: #FFFFFF;
+      --period-pill-bg: #FFFFFF;
+      --period-pill-text: #000000;
+      --period-pill-border: 1px solid #000000;
+      --period-pill-radius: 2px;
+      --period-time-text: #475569;
+      --course-text: #000000;
+      --teacher-text: #374151;
+      --placeholder-course: #9CA3AF;
+      --placeholder-teacher: #D1D5DB;
+      --cell-hover-bg: #F8FAFC;
     }
 
+    /* =========================================================
+       主題三：溫潤莫蘭迪手帳課表 (完全還原 莫蘭迪課表.html)
+       ========================================================= */
     body.theme-morandi {
-      --bg-color: #FAF7F2;
-      --bg-pattern: radial-gradient(#E8DFD5 1.5px, transparent 1.5px);
-      --container-bg: #FFFFFF;
-      --border-color: #4A3B32;
-      --header-bg: #EFE8E1;
-      --header-mon: #FDE8E6;
-      --header-tue: #F5ECE3;
-      --header-wed: #E3EAF3;
-      --header-thu: #E2EDE8;
-      --header-fri: #EDE7F3;
-      --header-text: #3B2C24;
-      --bell-time-color: #7A675B;
-      --cell-bg: #FFFFFF;
-      --cell-hover: #FFFDF9;
-      --text-main: #382A22;
-      --text-sub: #6E5A4E;
-      --period-bg: #FAF7F2;
-      --period-tag-bg: #E8DDD1;
-      --period-tag-text: #4A3B32;
-      --period-tag-radius: 4px;
-      --morning-bg: #FDF8F3;
-      --lunch-bg: #F0F4F8;
-      --course-color: #2E231C;
-      --course-spacing: 0.02em;
-      --teacher-size: 14px;
-      --table-frame-radius: 16px;
-      --table-frame-width: 2.5px;
-      --tag-bg: #E8DDD1;
+      font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+      background-color: #FAF7F2;
+      background-image: radial-gradient(#E8DFD5 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+      color: #382A22;
+      --card-outer-border: 2.5px solid #4A3B32;
+      --card-outer-radius: 16px;
+      --card-print-border: 2.5px solid #4A3B32;
+      --card-print-radius: 16px;
+      --table-container-border: 2.5px solid #4A3B32;
+      --table-container-radius: 16px;
+      --cell-border: 1.8px solid #4A3B32;
+      --th-time-bg: #EFE8E1;
+      --th-mon-bg: #FDE8E6;
+      --th-tue-bg: #F5ECE3;
+      --th-wed-bg: #E3EAF3;
+      --th-thu-bg: #E2EDE8;
+      --th-fri-bg: #EDE7F3;
+      --th-text: #3B2C24;
+      --morning-row-bg: #FDF8F3;
+      --morning-time-bg: #EFE8E1;
+      --morning-text: #5C493D;
+      --morning-time-text: #5C493D;
+      --lunch-row-bg: #F0F4F8;
+      --lunch-time-bg: #EFE8E1;
+      --lunch-text: #5C493D;
+      --lunch-sep: #C0B0A4;
+      --period-col-bg: #FDF8F3;
+      --period-pill-bg: #E8DDD1;
+      --period-pill-text: #4A3B32;
+      --period-pill-border: none;
+      --period-pill-radius: 4px;
+      --period-time-text: #7A675B;
+      --course-text: #2E231C;
+      --teacher-text: #6E5A4E;
+      --placeholder-course: #D9CFC4;
+      --placeholder-teacher: #E8DFD5;
+      --cell-hover-bg: #FFFDF9;
     }
 
     body {
-      font-family: var(--font-family);
-      background-color: var(--bg-color);
-      background-image: var(--bg-pattern);
-      background-size: 24px 24px;
-      color: var(--text-main);
-      min-height: 100vh;
       margin: 0;
-      padding: 16px;
+      padding: 0;
     }
 
-    .main-card {
-      background-color: var(--container-bg);
-      border: 3px solid var(--border-color);
-      border-radius: 18px;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
-    }
-
-    .timetable-card {
-      border-width: var(--table-frame-width);
-      border-radius: var(--table-frame-radius);
-      box-shadow: none;
-    }
-
-    .timetable-table,
-    .actual-timetable {
+    /* =========================================================
+       滿版 A4 課表核心結構 (與原版 100% 一致)
+       ========================================================= */
+    .timetable-wrapper {
       width: 100%;
-      border-collapse: collapse;
-      background: var(--cell-bg);
+      max-width: 860px;
+      height: 96vh;
+      min-height: 780px;
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+      background-color: #FFFFFF;
+      border: var(--card-outer-border);
+      border-radius: var(--card-outer-radius);
     }
 
-    .timetable-table { table-layout: fixed; }
-
-    :is(.timetable-table, .actual-timetable) :is(th, td) {
-      border: 2px solid var(--border-color);
-      vertical-align: middle;
-      background-color: var(--cell-bg);
+    .table-container {
+      border: var(--table-container-border);
+      border-radius: var(--table-container-radius);
+      overflow: hidden;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      background-color: #FFFFFF;
     }
 
-    :is(.timetable-table, .actual-timetable) thead th {
-      background-color: var(--header-bg);
-      color: var(--header-text);
-      font-weight: 700;
+    .a4-table {
+      width: 100%;
+      height: 100%;
+      border-collapse: collapse !important;
+      border-spacing: 0 !important;
+      empty-cells: show !important;
+      table-layout: fixed;
+      background-color: #FFFFFF;
     }
 
-    .theme-morandi :is(.timetable-table, .actual-timetable) :is(th, td) { border-width: 1.8px; }
-    .timetable-table thead th { height: 42px; }
-    body:not(.theme-minimal) .timetable-table thead th:nth-child(2) { background: var(--header-mon); }
-    body:not(.theme-minimal) .timetable-table thead th:nth-child(3) { background: var(--header-tue); }
-    body:not(.theme-minimal) .timetable-table thead th:nth-child(4) { background: var(--header-wed); }
-    body:not(.theme-minimal) .timetable-table thead th:nth-child(5) { background: var(--header-thu); }
-    body:not(.theme-minimal) .timetable-table thead th:nth-child(6) { background: var(--header-fri); }
-    :is(.timetable-table, .actual-timetable) .period-row th { background: var(--period-bg); }
-    :is(.timetable-table, .actual-timetable) .morning-row > :is(th, td) { background: var(--morning-bg); }
-    :is(.timetable-table, .actual-timetable) .lunch-row > :is(th, td) { background: var(--lunch-bg); }
-    .period-label {
-      display: inline-block;
-      padding: 0 0.4em;
-      color: var(--period-tag-text);
-      background: var(--period-tag-bg);
-      border-radius: var(--period-tag-radius);
-    }
-    .theme-minimal .period-label { border: 1px solid #000; }
-
-    .timetable-table :is(th, td) {
+    .a4-table th,
+    .a4-table td {
+      border: var(--cell-border) !important;
       text-align: center;
-      padding: 4px;
+      vertical-align: middle;
+      box-sizing: border-box;
     }
 
-    .timetable-table td { height: 64px; }
-    .timetable-table tbody td:hover { background-color: var(--cell-hover); }
+    /* 螢幕預覽高度配置：表頭 42px + 早修 32px + 午休 30px + 8節平分剩餘高度 */
+    .header-row, .header-row th { height: 42px; color: var(--th-text); }
+    .morning-row, .morning-row td { height: 32px; }
+    .lunch-row, .lunch-row td { height: 30px; }
+    .period-row, .period-row td { height: calc((100% - 104px) / 8); }
 
-    .timetable-table .special-row > :is(th, td) {
-      height: 32px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-sub);
-    }
+    /* 各欄表頭配色 */
+    .th-time { background-color: var(--th-time-bg); }
+    .th-mon  { background-color: var(--th-mon-bg); }
+    .th-tue  { background-color: var(--th-tue-bg); }
+    .th-wed  { background-color: var(--th-wed-bg); }
+    .th-thu  { background-color: var(--th-thu-bg); }
+    .th-fri  { background-color: var(--th-fri-bg); }
 
-    .bell-time {
-      display: block;
-      white-space: nowrap;
-      color: var(--bell-time-color);
-      font-family: ui-monospace, monospace;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .course-badge {
+    /* 早修、午休、節次欄配色 */
+    .morning-row { background-color: var(--morning-row-bg); color: var(--morning-text); }
+    .morning-time-cell { background-color: var(--morning-time-bg); color: var(--morning-time-text); }
+    .lunch-row { background-color: var(--lunch-row-bg); color: var(--lunch-text); }
+    .lunch-time-cell { background-color: var(--lunch-time-bg); color: var(--lunch-text); }
+    .period-col { background-color: var(--period-col-bg); }
+    .period-pill {
+      display: inline-block;
+      background-color: var(--period-pill-bg);
+      color: var(--period-pill-text);
+      border: var(--period-pill-border);
+      border-radius: var(--period-pill-radius);
       font-weight: 900;
-      font-size: clamp(16px, 2.25vw, 26px);
-      letter-spacing: var(--course-spacing);
-      color: var(--course-color);
+      font-size: 12px;
+      padding: 2px 8px;
+      margin-bottom: 2px;
       line-height: 1.2;
     }
-
-    .teacher-badge {
-      font-size: var(--teacher-size);
-      font-weight: var(--teacher-weight);
-      color: var(--text-sub);
-      margin-top: 2px;
+    .period-time {
+      font-size: 11px;
+      color: var(--period-time-text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 600;
     }
 
-    .sync-tag {
-      display: inline-block;
+    /* 主題專屬標題與裝飾元素顯示控制 */
+    .cute-only { display: none; }
+    .editorial-only { display: none; }
+    body.theme-cute .cute-only { display: flex; }
+    body.theme-cute .cute-inline { display: inline; }
+    body:not(.theme-cute) .cute-inline { display: none; }
+    body:not(.theme-cute) .editorial-only { display: flex; }
+    body:not(.theme-cute) .editorial-sub { display: block; }
+    body.theme-cute .editorial-sub { display: none; }
+
+    /* 儲存格樣式與純淨防底色 */
+    .course-cell {
+      position: relative;
+      cursor: text;
+      transition: background-color 0.15s ease;
+      padding: 2px;
+      vertical-align: middle;
+      background-color: #FFFFFF;
+    }
+    .course-cell:hover { background-color: var(--cell-hover-bg); }
+
+    .cell-content-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      gap: 2px;
+      background: transparent !important;
+    }
+
+    .course-title,
+    .course-title *,
+    .teacher-title,
+    .teacher-title * {
+      background: transparent !important;
+      background-color: transparent !important;
+      box-shadow: none !important;
+    }
+
+    .course-title {
+      font-size: var(--course-font-size);
+      font-weight: 900;
+      color: var(--course-text);
+      line-height: 1.22;
+      letter-spacing: 0.03em;
+      min-height: 30px;
+      outline: none;
+      word-break: break-word;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      transition: font-size 0.2s ease;
+    }
+
+    .teacher-title {
+      font-size: var(--teacher-font-size);
+      font-weight: 700;
+      color: var(--teacher-text);
+      line-height: 1.2;
+      min-height: 18px;
+      outline: none;
+      word-break: break-word;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      transition: font-size 0.2s ease;
+    }
+
+    /* 選配：排課特殊標記 (預設隱藏以保持 A4 乾淨，可一鍵開啟檢視) */
+    .cell-tag {
+      display: none;
       font-size: 10px;
-      padding: 1px 4px;
+      font-weight: 700;
+      padding: 0 4px;
       border-radius: 4px;
       background-color: #FEF3C7;
       color: #92400E;
       border: 1px solid #FDE68A;
-      margin-top: 2px;
+      line-height: 1.3;
+      margin-top: 1px;
+    }
+    body.show-tags .cell-tag:not(:empty) {
+      display: inline-block;
+    }
+
+    /* 純科目模式：隱藏第二行，大字置中 */
+    body.subject-only-mode .teacher-title { display: none !important; }
+    body.subject-only-mode .course-title { min-height: 52px; }
+
+    /* Placeholder 提示文字 */
+    .course-title[data-placeholder]:empty:before {
+      content: attr(data-placeholder);
+      color: var(--placeholder-course);
+      pointer-events: none;
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .teacher-title[data-placeholder]:empty:before {
+      content: attr(data-placeholder);
+      color: var(--placeholder-teacher);
+      pointer-events: none;
+      font-weight: 500;
+      font-size: 13px;
+    }
+
+    /* 行政面板卡片 (條件設定 / 調代課看板) */
+    .panel-card {
+      width: 100%;
+      max-width: 860px;
+      background-color: #FFFFFF;
+      border: var(--table-container-border);
+      border-radius: 20px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.06);
+    }
+
+    /* =========================================================
+       A4 滿版直式單頁精準列印設定 (100% 還原原版規格)
+       ========================================================= */
+    @page {
+      size: A4 portrait;
+      margin: 6mm 7mm;
     }
 
     @media print {
-      @page { size: A4 portrait; margin: 8mm; }
-      body { background: none !important; padding: 0 !important; min-height: 0; }
-      .no-print { display: none !important; }
-      .main-card { box-shadow: none; border-radius: 0; padding: 3mm; }
-      :is(.timetable-table, .actual-timetable) {
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
+      html, body {
+        width: 100% !important;
+        height: 100% !important;
+        background: white !important;
+        background-image: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: hidden !important;
       }
-      :is(.timetable-table, .actual-timetable) :is(th, td) { border-width: 2px; }
-      .timetable-table tbody th { font-size: 9pt; line-height: 1.15; }
-      .timetable-table thead th { height: 11mm; }
-      .timetable-table tbody td { height: 27mm; }
-      .timetable-table .special-row > th,
-      .timetable-table .special-row > td { height: 8mm; padding: 1px 2px; }
-      .bell-time { font-size: 7.5pt; line-height: 1.1; }
-      .course-badge { font-size: 16pt; }
-      .teacher-badge { font-size: 9pt; }
-      .timetable-table tr { break-inside: avoid; }
+
+      .no-print { display: none !important; }
+      [data-placeholder]:empty:before { display: none !important; }
+
+      #sectionTimetable {
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .timetable-wrapper {
+        max-width: 100% !important;
+        width: 100% !important;
+        height: 282mm !important;
+        max-height: 282mm !important;
+        min-height: 0 !important;
+        padding: 6mm 8mm !important;
+        margin: 0 auto !important;
+        border: var(--card-print-border) !important;
+        border-radius: var(--card-print-radius) !important;
+        box-shadow: none !important;
+        page-break-inside: avoid !important;
+        page-break-after: avoid !important;
+        box-sizing: border-box !important;
+        display: flex !important;
+        flex-direction: column !important;
+      }
+
+      .table-container {
+        height: auto !important;
+        flex: 1 1 auto !important;
+        border-width: 2.5px !important;
+      }
+
+      .a4-table {
+        height: 100% !important;
+        table-layout: fixed !important;
+      }
+
+      body.theme-minimal .a4-table th,
+      body.theme-minimal .a4-table td {
+        border: 2px solid #000000 !important;
+        background-color: #FFFFFF !important;
+      }
+
+      .header-row, .header-row th { height: 10mm !important; max-height: 10mm !important; }
+      .morning-row, .morning-row td { height: 7.5mm !important; max-height: 7.5mm !important; }
+      .lunch-row, .lunch-row td { height: 7.5mm !important; max-height: 7.5mm !important; }
+
+      .period-row, .period-row td {
+        height: 28mm !important;
+        max-height: 28mm !important;
+        box-sizing: border-box !important;
+      }
+
+      .course-cell,
+      .course-cell:hover,
+      .cell-content-box,
+      .course-title,
+      .course-title *,
+      .teacher-title,
+      .teacher-title * {
+        background: transparent !important;
+        background-color: transparent !important;
+        box-shadow: none !important;
+      }
+
+      .course-title { font-size: var(--course-font-size) !important; font-weight: 900 !important; }
+      .teacher-title { font-size: var(--teacher-font-size) !important; font-weight: 700 !important; }
+
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
     }
   </style>
 </head>
-<body class="theme-cute">
+<body class="theme-cute min-h-screen p-2 md:p-4 flex flex-col items-center justify-start">
 
-  <!-- 頂部控制面板 -->
-  <header class="max-w-6xl mx-auto mb-4 no-print">
-    <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border-2 border-[var(--border-color)] shadow-sm">
-      <div class="flex items-center gap-3">
-        <span class="text-2xl">🏫</span>
+  <!-- 隱藏檔案輸入 -->
+  <input type="file" id="jsonInput" accept=".json" class="hidden" onchange="handleJsonUpload(event)">
+  <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelUpload(event)">
+
+  <!-- 頂部系統導覽與功能列 (列印自動隱藏) -->
+  <header class="w-full max-w-[860px] mb-2.5 no-print bg-white/95 backdrop-blur-md px-4 py-2.5 rounded-2xl shadow-sm border border-amber-200 space-y-2">
+    <!-- 第一列：標題、工作區切換、風格切換、列印 -->
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="text-xl">🏫</span>
         <div>
-          <h1 class="text-xl font-black text-[var(--text-main)]">桃園市立國中 智慧排課與調代課工作站</h1>
-          <p class="text-xs text-[var(--text-sub)]">班級與教師課表 • 空堂及禁排查詢 • 兩節互換</p>
+          <h1 class="font-black text-sm md:text-base text-amber-950 leading-tight">桃園國中智慧排課與調代課工作站</h1>
+          <p class="text-[11px] text-amber-800/80">滿版 A4 八節制課表 • 自動存檔 • 三風格即時切換</p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <!-- 頁籤切換 -->
-        <div class="flex flex-wrap rounded-xl p-1 bg-gray-100 border border-gray-300">
-          <button id="btnTabTimetable" onclick="switchMainTab('timetable')" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-white shadow-sm text-gray-800">
-            📅 班級/教師課表
+      <div class="flex flex-wrap items-center gap-1.5">
+        <!-- 主頁籤切換 -->
+        <div class="inline-flex rounded-xl p-0.5 bg-amber-50 border border-amber-200">
+          <button id="btnTabTimetable" onclick="switchMainTab('timetable')" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-white shadow-xs text-amber-950">
+            📅 滿版課表
           </button>
-          <button id="btnTabConfig" onclick="switchMainTab('config')" class="px-3 py-1.5 text-xs font-bold rounded-lg text-gray-600 hover:text-gray-900">
-            ⚙️ 精準排課條件設定
+          <button id="btnTabConfig" onclick="switchMainTab('config')" class="px-2.5 py-1 text-xs font-bold rounded-lg text-amber-800/70 hover:text-amber-950">
+            ⚙️ 排課條件
           </button>
-          <button id="btnTabSub" onclick="switchMainTab('substitution')" class="px-3 py-1.5 text-xs font-bold rounded-lg text-gray-600 hover:text-gray-900">
-            🔔 學期中調代課
-          </button>
-          <button id="btnTabBells" onclick="switchMainTab('bells')" class="px-3 py-1.5 text-xs font-bold rounded-lg text-gray-600 hover:text-gray-900">
-            學校作息設定
+          <button id="btnTabSub" onclick="switchMainTab('substitution')" class="px-2.5 py-1 text-xs font-bold rounded-lg text-amber-800/70 hover:text-amber-950">
+            🔔 調代課看板
           </button>
         </div>
 
-        <!-- 主題風格切換 -->
-        <select id="themeSelect" onchange="changeTheme(this.value)" class="text-xs font-bold px-3 py-1.5 rounded-xl border-2 border-gray-300 bg-white">
-          <option value="theme-cute">🎨 日系可愛風 (暖棕)</option>
-          <option value="theme-minimal">📄 簡約黑白風 (列印)</option>
-          <option value="theme-morandi">🌸 莫蘭迪風格 (高雅)</option>
+        <!-- 三種風格切換 -->
+        <select id="themeSelect" onchange="changeTheme(this.value)" class="text-xs font-bold px-2.5 py-1.5 rounded-xl border border-amber-300 bg-white text-amber-950 outline-none">
+          <option value="theme-cute">🐻 可愛風格版</option>
+          <option value="theme-minimal">⬛ 極簡黑白版</option>
+          <option value="theme-morandi">🤎 莫蘭迪手帳</option>
         </select>
 
-        <button onclick="window.print()" class="px-3 py-1.5 text-xs font-bold rounded-xl bg-gray-800 text-white hover:bg-black transition">
-          🖨️ 列印課表
+        <!-- 列印滿版 A4 -->
+        <button onclick="window.print()" class="text-xs px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold shadow-xs transition flex items-center gap-1">
+          <span>🖨️</span><span>列印 A4</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 第二列：課表專屬工具列 (僅在課表分頁顯示) -->
+    <div id="timetableToolbar" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-100">
+      <!-- 左側：班級/教師切換 -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <select id="viewModeSelect" onchange="onViewModeChange()" class="text-xs font-bold px-2 py-1 rounded-lg border border-stone-300 bg-stone-50 text-stone-800">
+          <option value="class">班級課表</option>
+          <option value="teacher">教師課表</option>
+        </select>
+        <select id="targetSelect" onchange="renderCurrentTarget()" class="text-xs font-bold px-2 py-1 rounded-lg border border-amber-300 bg-white text-amber-950 min-w-[116px]">
+          <!-- 動態產生 701~908 或教師清單 -->
+        </select>
+        <button onclick="sendTimetableEmail()" class="text-xs px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-900 font-bold border border-sky-200 transition" title="一鍵喚起信箱寄出此課表">
+          ✉️ 寄課表
+        </button>
+      </div>
+
+      <!-- 右側：還原原版完整實用小工具 -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button onclick="triggerJsonUpload()" class="text-xs px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-900 font-bold border border-indigo-200 transition" title="匯入 Google Colab 排出的 timetable_data.json">
+          ⚡ 匯入排課 JSON
+        </button>
+        <button onclick="triggerExcelUpload()" class="text-xs px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-bold border border-emerald-200 transition" title="匯入單班 Excel / CSV">
+          📂 Excel
+        </button>
+        <button onclick="exportToExcel()" class="text-xs px-2 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-900 font-bold border border-teal-200 transition" title="匯出目前課表為 Excel">
+          📥 匯出
+        </button>
+        <button id="modeToggleBtn" onclick="toggleDisplayMode()" class="text-xs px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold border border-amber-300 transition" title="切換雙行或純科目顯示">
+          <span id="modeIcon">📋</span> <span id="modeText">純科目</span>
+        </button>
+        <button id="tagToggleBtn" onclick="toggleTags()" class="text-xs px-2 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold border border-stone-300 transition" title="顯示或隱藏抽離/跑班小標籤">
+          🏷️ 標記:關
+        </button>
+        <!-- 字級微調器 -->
+        <div class="flex items-center bg-amber-50 rounded-lg border border-amber-200 px-1 py-0.5 gap-1 text-xs">
+          <button onclick="adjustFontSize(-2)" title="縮小字體" class="w-5 h-5 flex items-center justify-center bg-white rounded border border-amber-300 hover:bg-amber-100 font-bold">－</button>
+          <span id="fontSizeDisplay" class="font-mono font-bold text-amber-900 min-w-[30px] text-center">26px</span>
+          <button onclick="adjustFontSize(2)" title="放大字體" class="w-5 h-5 flex items-center justify-center bg-white rounded border border-amber-300 hover:bg-amber-100 font-bold">＋</button>
+        </div>
+        <button onclick="clearCurrentGrid()" class="text-xs px-2 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-800 font-bold border border-orange-200 transition" title="清空目前課表內容">
+          🧹
         </button>
       </div>
     </div>
   </header>
 
-  <!-- 主要內容區 -->
-  <main class="max-w-6xl mx-auto">
+  <!-- =========================================================
+       分頁一：滿版 A4 八節制課表 (100% 還原三風格原版排版)
+       ========================================================= -->
+  <section id="sectionTimetable" class="w-full flex flex-col items-center">
+    <main id="timetable-card" class="timetable-wrapper p-3 md:p-4 shadow-xl relative">
 
-    <!-- 頁籤一：課表檢視系統 -->
-    <section id="sectionTimetable" class="space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 p-3 bg-white/80 backdrop-blur rounded-xl border border-gray-200 no-print">
-        <div class="flex items-center gap-2">
-
-          <label for="viewMode" class="text-sm font-bold">檢視</label>
-          <select id="viewMode" onchange="renderTimetable()" class="border rounded-lg p-1.5">
-            <option value="class">班級</option>
-            <option value="teacher">教師</option>
-          </select>
-          <label for="targetSelect" id="classLabel" class="sr-only">班級</label>
-          <select id="targetSelect" onchange="renderTimetable()" class="text-xs font-bold p-1.5 rounded-lg border border-gray-300 w-44">
-            <option value="">尚未匯入課表</option>
-          </select>
-          <label for="teacherSelect" id="teacherLabel" class="sr-only hidden">教師</label>
-          <select id="teacherSelect" onchange="renderTimetable()" class="hidden text-sm border rounded-lg p-1.5">
-            <option value="">尚未匯入課表</option>
-          </select>
+      <!-- 可愛風格專屬標題列 (🌸 ✨ 課表 ✨ 🧸) -->
+      <div class="cute-only items-center justify-between px-2 py-0.5 mb-1.5 select-none">
+        <div class="text-2xl md:text-3xl">🌸</div>
+        <div class="flex items-center justify-center gap-2">
+          <span class="text-lg md:text-xl text-amber-500">✨</span>
+          <h2 id="cuteTableTitle" contenteditable="true" oninput="syncTitleEdit(this)" class="text-2xl md:text-3xl font-black text-[#5F4B32] tracking-wider outline-none px-2 rounded-lg hover:bg-amber-50 focus:bg-amber-50">
+            課表
+          </h2>
+          <span class="text-lg md:text-xl text-amber-500">✨</span>
         </div>
+        <div class="text-2xl md:text-3xl">🧸</div>
+      </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <label for="resultFile" class="text-sm font-bold">匯入排課結果</label>
-          <input id="resultFile" type="file" accept=".json,application/json" onchange="readResultFile(this)" class="text-sm max-w-full">
-          <button id="timetableEmail" disabled onclick="sendTimetableEmail()" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition flex items-center gap-1">
-            <span>✉️ 一鍵寄發課表信給導師</span>
-          </button>
+      <!-- 極簡黑白 & 莫蘭迪專屬標題列 -->
+      <div id="editorialHeader" class="editorial-only items-end justify-between px-2 pt-1 pb-2 mb-2 border-b-2 border-current">
+        <div>
+          <div class="text-[10px] tracking-[0.25em] opacity-60 font-bold uppercase font-mono">Weekly Class Schedule</div>
+          <h2 id="editorialTableTitle" contenteditable="true" oninput="syncTitleEdit(this)" class="text-2xl md:text-3xl font-black tracking-widest outline-none px-1 -ml-1">
+            課 程 表
+          </h2>
+        </div>
+        <div class="text-right">
+          <div class="text-[10px] tracking-widest opacity-55 font-mono">SEMESTER TIMETABLE</div>
+          <div class="text-xs font-bold opacity-80 font-mono">MONDAY - FRIDAY</div>
         </div>
       </div>
 
-      <p id="resultStatus" role="status" class="text-sm no-print">請匯入 Colab 產出的課表 JSON。</p>
-      <div id="timetableTools" class="hidden grid gap-3 lg:grid-cols-2 no-print">
-        <section class="main-card p-4 space-y-2" aria-labelledby="availabilityTitle">
-          <h3 id="availabilityTitle" class="font-bold">查詢空堂與禁排</h3>
-          <label for="availabilitySlot" class="text-sm">節次</label>
-          <select id="availabilitySlot" onchange="renderAvailability()" class="border rounded-lg p-1.5 text-sm"></select>
-          <ul id="availabilityList" class="space-y-1 text-sm"></ul>
-        </section>
-        <section class="main-card p-4 space-y-2" aria-labelledby="swapTitle">
-          <h3 id="swapTitle" class="font-bold">課節互換</h3>
-          <p id="swapHint" class="text-sm"></p>
-          <p id="swapPreview" role="status" class="text-sm whitespace-pre-line"></p>
-          <div class="flex flex-wrap gap-2">
-            <button id="findCycleButton" disabled onclick="findCycle()" class="border rounded px-3 py-1.5 disabled:opacity-40">尋找三方互換</button>
-            <button id="applySwapButton" disabled onclick="applySwap()" class="bg-emerald-700 text-white rounded px-3 py-1.5 disabled:opacity-40">套用互換</button>
-            <button id="clearSwapButton" disabled onclick="resetSwap()" class="border rounded px-3 py-1.5 disabled:opacity-40">清除選取</button>
-            <button id="undoSwapButton" disabled onclick="undoSwap()" class="border rounded px-3 py-1.5 disabled:opacity-40">復原上一次互換</button>
-            <button onclick="exportTimetable()" class="border rounded px-3 py-1.5">匯出目前課表</button>
-          </div>
-        </section>
-      </div>
-      <!-- 課表本體卡片 -->
-      <div class="main-card timetable-card p-6">
-        <div class="text-center mb-4">
-          <h2 id="timetableTitle" class="text-2xl font-black tracking-wide">班級課表</h2>
-          <p id="timetableSubtitle" class="text-xs text-[var(--text-sub)] mt-1"></p>
-        </div>
-
-        <table class="timetable-table">
+      <!-- 課表內框與 8 節滿版表格 -->
+      <div class="table-container">
+        <table class="a4-table">
           <thead>
-            <tr>
-              <th style="width: 12%;">節次／時間</th>
-              <th style="width: 17.6%;">星期一</th>
-              <th style="width: 17.6%;">星期二</th>
-              <th style="width: 17.6%;">星期三</th>
-              <th style="width: 17.6%;">星期四</th>
-              <th style="width: 17.6%;">星期五</th>
+            <tr class="header-row text-xs md:text-sm font-bold">
+              <th class="w-[17%] th-time">
+                <div class="flex items-center justify-center gap-1"><span class="cute-inline">⏰</span><span class="tracking-wider">時間</span></div>
+                <div class="editorial-sub text-[9px] font-mono opacity-60 font-normal">TIME</div>
+              </th>
+              <th class="w-[16.6%] th-mon">
+                <div class="flex items-center justify-center gap-1"><span class="cute-inline">🍎</span><span class="tracking-wider">星期一</span></div>
+                <div class="editorial-sub text-[9px] font-mono opacity-75 font-semibold">MON</div>
+              </th>
+              <th class="w-[16.6%] th-tue">
+                <div class="flex items-center justify-center gap-1"><span class="cute-inline">📖</span><span class="tracking-wider">星期二</span></div>
+                <div class="editorial-sub text-[9px] font-mono opacity-75 font-semibold">TUE</div>
+              </th>
+              <th class="w-[16.6%] th-wed">
+                <div class="flex items-center justify-center gap-1"><span class="cute-inline">🎵</span><span class="tracking-wider">星期三</span></div>
+                <div class="editorial-sub text-[9px] font-mono opacity-75 font-semibold">WED</div>
+              </th>
+              <th class="w-[16.6%] th-thu">
+                <div class="flex items-center justify-center gap-1"><span class="cute-inline">🎨</span><span class="tracking-wider">星期四</span></div>
+                <div class="editorial-sub text-[9px] font-mono opacity-75 font-semibold">THU</div>
+              </th>
+              <th class="w-[16.6%] th-fri">
+                <div class="flex items-center justify-center gap-1"><span class="cute-inline">⭐</span><span class="tracking-wider">星期五</span></div>
+                <div class="editorial-sub text-[9px] font-mono opacity-75 font-semibold">FRI</div>
+              </th>
             </tr>
           </thead>
-          <tbody id="weeklyGrid"></tbody>
-        </table>
 
-        <div class="mt-4 flex flex-wrap justify-between items-center text-xs text-[var(--text-sub)]">
-          <div class="flex items-center gap-3">
-            <span>💡 標記說明：</span>
-            <span class="sync-tag">🔗 資源班抽離同調</span>
-            <span class="inline-block px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px]">週三本土語分組跑班</span>
-          </div>
-        </div>
-      </div>
-    </section>
+          <tbody id="timetableBody">
+            <!-- 早自習 / 升旗朝會 (07:45~08:10) -->
+            <tr class="morning-row">
+              <td class="morning-time-cell font-bold px-1">
+                <div class="text-[11px] md:text-xs font-mono font-bold">07:45~08:10</div>
+              </td>
+              <td colspan="5" class="px-2 text-center font-bold">
+                <div class="inline-flex items-center gap-2 text-xs md:text-sm tracking-wider">
+                  <span class="cute-inline">🚩</span>
+                  <span id="morningLabel">早自習 / 升旗朝會</span>
+                  <span class="cute-inline">🌱</span>
+                </div>
+              </td>
+            </tr>
 
-    <!-- 頁籤二：精準排課條件設定 (教師特殊需求 + 領域備課時間) -->
-    <section id="sectionConfig" class="space-y-4 hidden">
-      <div class="main-card p-6 space-y-6">
-        <div class="border-b pb-4">
-          <h2 class="text-2xl font-black">教師授課限制</h2>
-          <p class="text-sm mt-1">先選擇配課 JSON，再設定教師可授課時段。到 Colab 上傳同一份配課資料和匯出的設定。</p>
-        </div>
-        <div class="flex flex-wrap gap-4 items-center text-sm">
-          <label>配課資料 <input id="allocationFile" type="file" accept=".json,application/json" onchange="readAllocationFile(this)" class="max-w-full"></label>
-          <label>學期 <input id="semester" class="border rounded p-1" placeholder="例如 115 學年度第 1 學期"></label>
-          <label>讀回教師限制 <input id="settingsFile" type="file" accept=".json,application/json" onchange="readSettingsFile(this)" class="max-w-full"></label>
-        </div>
-        <div id="teacherConstraintList" class="space-y-3"></div>
-        <div class="flex flex-wrap gap-3">
-          <button id="addConstraint" disabled onclick="addTeacherConstraintRow()" class="px-4 py-2 rounded-lg border border-gray-500 disabled:opacity-50">新增教師限制</button>
-          <button id="exportSettings" disabled onclick="saveAndDownloadConfig()" class="px-4 py-2 rounded-lg bg-emerald-700 text-white disabled:opacity-50">儲存並匯出設定檔</button>
-        </div>
-        <p id="configStatus" role="status" class="text-sm">請先載入配課 JSON。</p>
-
-      </div>
-    </section>
-
-    <section id="sectionSubstitution" class="space-y-4 hidden">
-      <div class="main-card p-4 sm:p-6 space-y-4">
-        <h2 class="text-2xl font-bold">請假與代課</h2>
-        <form id="syncForm" class="flex flex-wrap items-end gap-3 border-b pb-3">
-          <label class="text-sm">共用存取碼
-            <input type="password" id="syncCode" required autocomplete="current-password" class="block border rounded p-2">
-          </label>
-          <button type="submit" class="border rounded px-3 py-2">連接共用紀錄</button>
-          <button type="button" id="disconnectSync" hidden class="border rounded px-3 py-2">返回本機紀錄</button>
-          <label id="sharedScheduleLabel" hidden class="text-sm">共用課表版本
-            <select id="sharedSchedule" class="block border rounded p-2 max-w-full"></select>
-          </label>
-          <p id="syncStatus" role="status" class="text-sm w-full">目前使用本機紀錄。</p>
-        </form>
-        <div class="flex flex-wrap items-end gap-3">
-          <label class="text-sm">日期
-            <input type="date" id="subDate" onchange="loadSubstitutionDay()" class="block border rounded p-2">
-          </label>
-          <label class="text-sm">請假教師
-            <select id="subOriginal" disabled onchange="renderLeaveLessons()" class="block border rounded p-2"></select>
-          </label>
-          <button type="button" onclick="loadSubstitutionDay()" class="border rounded px-3 py-2">讀取最新課表</button>
-        </div>
-        <p id="subStatus" role="status" class="text-sm"></p>
-        <fieldset id="subLessons" class="space-y-2"></fieldset>
-        <div id="subChoices" class="space-y-3"></div>
-        <button id="subApprove" disabled onclick="approveSubstitutions()" class="bg-emerald-700 text-white rounded px-4 py-2 disabled:opacity-40">核准選取的代課</button>
-      </div>
-      <div class="main-card timetable-card p-4 sm:p-6 space-y-3">
-        <h3 id="actualTitle" class="text-xl font-bold">指定日期實際課表</h3>
-        <div class="flex flex-wrap gap-3">
-          <label class="text-sm">實際課表檢視
-            <select id="actualMode" onchange="updateActualTargets()" class="border rounded p-1.5">
-              <option value="class">班級</option><option value="teacher">教師</option>
-            </select>
-          </label>
-          <label class="text-sm">對象
-            <select id="actualTarget" onchange="renderActualTimetable()" class="border rounded p-1.5"></select>
-          </label>
-        </div>
-        <table class="actual-timetable text-left">
-          <thead><tr><th class="p-2" scope="col">節次／時間</th><th class="p-2" scope="col">實際授課</th></tr></thead>
-          <tbody id="actualGrid"></tbody>
+            <!-- 第一節 ~ 第四節、午休、第五節 ~ 第八節 由腳本自動生成標準原版 DOM -->
+          </tbody>
         </table>
       </div>
-    </section>
+    </main>
+  </section>
 
-    <section id="sectionBells" class="hidden">
-      <form id="bellForm" class="main-card max-w-3xl p-4 sm:p-6 space-y-4">
-        <h2 class="text-2xl font-bold">學校作息設定</h2>
-        <p class="text-sm">儲存後，本瀏覽器的班級、教師及實際課表會使用這份作息。下課與休息時間僅在此設定，第 8 節只顯示時間。</p>
-        <table class="w-full text-left">
-          <thead>
-            <tr class="border-b"><th scope="col" class="p-2">作息</th>
-              <th scope="col" class="p-2">開始</th><th scope="col" class="p-2">結束</th></tr>
-          </thead>
-          <tbody id="bellFields"></tbody>
-        </table>
-        <div class="flex flex-wrap gap-2">
-          <button type="submit" class="bg-emerald-700 text-white rounded px-4 py-2">儲存作息</button>
-          <button type="button" id="resetBellButton" class="border rounded px-4 py-2">填回學校預設</button>
+  <!-- =========================================================
+       分頁二：精準排課條件設定中心 (可匯出 JSON 供 Colab 求解)
+       ========================================================= -->
+  <section id="sectionConfig" class="w-full flex flex-col items-center hidden no-print">
+    <div class="panel-card p-6 space-y-5">
+      <div class="border-b pb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-black">⚙️ 精準排課條件設定中心</h2>
+          <p class="text-xs text-stone-500 mt-0.5">在此設定個別教師限制、各領域共同備課、特教抽離與週三本土語，一鍵匯出至 Google Colab 求解</p>
         </div>
-        <p id="bellStatus" role="status" class="text-sm"></p>
-      </form>
-    </section>
-  </main>
+        <button onclick="downloadScheduleConfig()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+          💾 下載排課設定檔 (schedule_config.json)
+        </button>
+      </div>
+
+      <!-- 1. 個別教師特殊不排課需求 -->
+      <div class="bg-[#FFFDF8] p-4 rounded-xl border border-amber-200 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="font-black text-sm text-amber-950">👤 1. 個別教師特殊不排課 / 指定時段 (進修、哺乳、公差、跨校)</h3>
+          <button onclick="addTeacherConstraintRow()" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-amber-700 text-white hover:bg-amber-800">
+            ➕ 新增教師條件
+          </button>
+        </div>
+        <div id="teacherConstraintList" class="space-y-2">
+          <!-- 動態渲染 -->
+        </div>
+      </div>
+
+      <!-- 2. 領域共同備課 / 教學研究會 -->
+      <div class="bg-[#FFFDF8] p-4 rounded-xl border border-amber-200 space-y-2.5">
+        <h3 class="font-black text-sm text-amber-950">👥 2. 各領域共同教學研究會 / 共同備課不排課時段 (全領域全員空堂)</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs" id="domainMeetingGrid">
+          <!-- 動態渲染 -->
+        </div>
+      </div>
+
+      <!-- 3. 特教抽離同調 & 週三本土語分組 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div class="bg-[#FFFDF8] p-4 rounded-xl border border-amber-200 space-y-2">
+          <h3 class="font-black text-sm text-amber-950">🔗 3. 特教資源班同抽綁定 (2~3班同時段)</h3>
+          <p class="text-[11px] text-stone-500">每行一組，格式：<code>科目:班級1,班級2</code></p>
+          <textarea id="syncGroupsInput" rows="4" class="w-full p-2 border border-amber-300 rounded-lg font-mono text-xs bg-white">數學:701,702
+數學:703,704
+英語:801,802
+國文:901,902</textarea>
+        </div>
+
+        <div class="bg-[#FFFDF8] p-4 rounded-xl border border-amber-200 space-y-2">
+          <h3 class="font-black text-sm text-amber-950">🗣️ 4. 週三本土語局部跑班 (閩/客兩兩分組)</h3>
+          <p class="text-[11px] text-stone-500">每行一組，自動鎖定於星期三同進同出</p>
+          <textarea id="wedGroupsInput" rows="4" class="w-full p-2 border border-amber-300 rounded-lg font-mono text-xs bg-white">本土語:701,702
+本土語:703,704
+本土語:801,802
+本土語:803,804</textarea>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       分頁三：今日調代課專屬數位看板 (方案 C + 私 LINE 複製)
+       ========================================================= -->
+  <section id="sectionSubstitution" class="w-full flex flex-col items-center hidden no-print">
+    <div class="panel-card p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between border-b pb-3 gap-2">
+        <div>
+          <h2 class="text-xl font-black">🔔 今日調代課專屬看板</h2>
+          <p class="text-xs text-stone-500 mt-0.5">保護請假教師隱私，不公開於 LINE 大群組，支援一鍵複製親切私 LINE 訊息與寄信</p>
+        </div>
+        <button onclick="toggleNewSubForm()" class="px-3 py-1.5 text-xs font-bold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white">
+          ➕ 登記調代課
+        </button>
+      </div>
+
+      <!-- 新增調代課表單 -->
+      <div id="newSubForm" class="hidden p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2.5 text-xs">
+        <div class="font-bold text-indigo-950">新增今日調代課項目</div>
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-2">
+          <select id="subType" class="p-1.5 rounded-lg border bg-white font-bold">
+            <option value="公假派代">公假派代</option>
+            <option value="病假派代">病假派代</option>
+            <option value="事假自理">事假自理</option>
+            <option value="教師互調">教師互調</option>
+          </select>
+          <input id="subClass" type="text" placeholder="班級 (如 803)" class="p-1.5 rounded-lg border bg-white">
+          <input id="subPeriod" type="text" placeholder="節次 (如 第3節)" class="p-1.5 rounded-lg border bg-white">
+          <input id="subSubject" type="text" placeholder="科目 (如 數學)" class="p-1.5 rounded-lg border bg-white">
+          <input id="subOrigTeacher" type="text" placeholder="請假教師" class="p-1.5 rounded-lg border bg-white">
+          <input id="subCoverTeacher" type="text" placeholder="代課/對調教師" class="p-1.5 rounded-lg border bg-white col-span-2">
+          <input id="subReason" type="text" placeholder="備註 / 假別說明" class="p-1.5 rounded-lg border bg-white col-span-2">
+          <button onclick="addSubstitutionItem()" class="p-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold">確認新增</button>
+        </div>
+      </div>
+
+      <div id="subListContainer" class="space-y-3">
+        <!-- 動態渲染調代課項目 -->
+      </div>
+    </div>
+  </section>
+
+  <!-- 輕量提示彈窗 -->
+  <div id="toastModal" class="fixed bottom-5 right-5 z-50 hidden bg-stone-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg"></div>
 
   <script>
-    const DAYS = ['星期一', '星期二', '星期三', '星期四', '星期五'];
-    const PERIODS = [1, 2, 3, 4, 5, 6, 7];
-    const SLOT_PATTERN = /^[1-5]-[1-7]$/;
-    const SETTINGS_KEY = 'tyc-schedule.teacher-settings.v1';
-    let roster = [];
-    let timetable = null;
-    let swapSelection = [];
-    let cycleSearchFailed = false;
-    const undoHistory = [];
-    const ALL_SLOTS = DAYS.flatMap((_, day) => PERIODS.map(period => (day + 1) + '-' + period));
-    const availabilitySlot = document.getElementById('availabilitySlot');
-    availabilitySlot.replaceChildren(...ALL_SLOTS.map(slot => new Option(slotLabel(slot), slot)));
+    const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri'];
+    const PERIOD_META = [
+      { p: 1, label: '第一節', time: '08:15~09:00' },
+      { p: 2, label: '第二節', time: '09:10~09:55' },
+      { p: 3, label: '第三節', time: '10:10~10:55' },
+      { p: 4, label: '第四節', time: '11:05~11:50' },
+      { p: 5, label: '第五節', time: '13:00~13:45' },
+      { p: 6, label: '第六節', time: '13:55~14:40' },
+      { p: 7, label: '第七節', time: '14:55~15:40' },
+      { p: 8, label: '第八節', time: '15:45~16:30' }
+    ];
 
-    function slotLabel(slot) {
-      const [day, period] = slot.split('-').map(Number);
-      return DAYS[day - 1] + '第' + period + '節';
-    }
+    const STORAGE_KEY_DATA = 'tyc_schedule_all_data_v2';
+    const STORAGE_KEY_UI   = 'tyc_schedule_ui_prefs_v2';
+    const STORAGE_KEY_SUBS = 'tyc_schedule_subs_v2';
 
-    function isRecord(value) {
-      return value !== null && typeof value === 'object' && !Array.isArray(value);
-    }
+    let currentCourseSize = 26;
+    let isSubjectOnly = false;
+    let showTags = false;
+    let currentViewMode = 'class'; // 'class' or 'teacher'
 
-    function nonempty(value) {
-      return typeof value === 'string' && value.trim().length > 0;
-    }
+    // 預設 701 示範課表 (其餘班級空白，可自由編輯或匯入 Colab JSON 一次填入 24 班)
+    const defaultTimetableStore = {
+      "701": {
+        title: "701 班級課表",
+        homeroom: "陳國文",
+        grid: {
+          "1-1": { course: "國文", teacher: "陳國文", tag: "" },
+          "1-2": { course: "數學", teacher: "林數學", tag: "🔗 資源班抽離" },
+          "1-3": { course: "英語", teacher: "王英語", tag: "" },
+          "1-4": { course: "生物", teacher: "張自然", tag: "" },
+          "1-5": { course: "童軍", teacher: "何綜合", tag: "" },
+          "1-6": { course: "歷史", teacher: "吳社會", tag: "" },
+          "1-7": { course: "班活", teacher: "陳國文", tag: "" },
+          "1-8": { course: "數學輔導", teacher: "林數學", tag: "" },
 
-    async function readJson(input, statusId, apply) {
-      const file = input.files[0];
-      if (!file) return;
-      try {
-        const json = JSON.parse((await file.text()).replace(/^﻿/, ''));
-        apply(json);
-      } catch (error) {
-        document.getElementById(statusId).textContent =
-          error instanceof SyntaxError ? '檔案不是有效的 JSON。請檢查檔案後重試。' : error.message;
-      } finally {
-        input.value = '';
-      }
-    }
+          "2-1": { course: "英語", teacher: "王英語", tag: "" },
+          "2-2": { course: "國文", teacher: "陳國文", tag: "" },
+          "2-3": { course: "數學", teacher: "林數學", tag: "🔗 資源班抽離" },
+          "2-4": { course: "音樂", teacher: "趙藝術", tag: "" },
+          "2-5": { course: "地理", teacher: "吳社會", tag: "" },
+          "2-6": { course: "體育", teacher: "李體育", tag: "" },
+          "2-7": { course: "體育", teacher: "李體育", tag: "" },
+          "2-8": { course: "英語輔導", teacher: "王英語", tag: "" },
 
-    function readResultFile(input) {
-      return readJson(input, 'resultStatus', applyTimetable);
-    }
+          "3-1": { course: "數學", teacher: "林數學", tag: "🔗 資源班抽離" },
+          "3-2": { course: "國文", teacher: "陳國文", tag: "" },
+          "3-3": { course: "本土語", teacher: "分組跑班", tag: "閩/客分組" },
+          "3-4": { course: "視覺", teacher: "趙藝術", tag: "" },
+          "3-5": { course: "生物", teacher: "張自然", tag: "" },
+          "3-6": { course: "輔導", teacher: "何綜合", tag: "" },
+          "3-7": { course: "社團", teacher: "全校跑班", tag: "" },
+          "3-8": { course: "", teacher: "", tag: "" },
 
-    function applyTimetable(result) {
-      if (!isRecord(result) || result.status !== 'success' || result.schema_version !== 1 ||
-          !['semester', 'settings_id', 'result_id', 'generated_at'].every(key => nonempty(result[key])) ||
-          !Number.isFinite(Date.parse(result.generated_at)) ||
-          !isRecord(result.data) || !Object.keys(result.data).length) {
-        throw new Error('請選擇 Colab 成功求解後下載的課表 JSON。原課表已保留。');
-      }
+          "4-1": { course: "國文", teacher: "陳國文", tag: "" },
+          "4-2": { course: "英語", teacher: "王英語", tag: "" },
+          "4-3": { course: "數學", teacher: "林數學", tag: "🔗 資源班抽離" },
+          "4-4": { course: "資訊", teacher: "劉科技", tag: "" },
+          "4-5": { course: "公民", teacher: "吳社會", tag: "" },
+          "4-6": { course: "生物", teacher: "張自然", tag: "" },
+          "4-7": { course: "自習", teacher: "陳國文", tag: "" },
+          "4-8": { course: "自然輔導", teacher: "張自然", tag: "" },
 
-      for (const [classId, data] of Object.entries(result.data)) {
-        if (!nonempty(classId) || !isRecord(data) || typeof data.homeroom !== 'string' || !isRecord(data.grid) ||
-            !Object.entries(data.grid).every(([slot, item]) => SLOT_PATTERN.test(slot) &&
-              isRecord(item) && nonempty(item.course) && nonempty(item.teacher) && typeof item.tag === 'string')) {
-          throw new Error('班級 ' + classId + ' 的導師或課節格式有誤。原課表已保留。');
+          "5-1": { course: "數學", teacher: "林數學", tag: "🔗 資源班抽離" },
+          "5-2": { course: "英語", teacher: "王英語", tag: "" },
+          "5-3": { course: "國文", teacher: "陳國文", tag: "" },
+          "5-4": { course: "體育", teacher: "李體育", tag: "" },
+          "5-5": { course: "表藝", teacher: "趙藝術", tag: "" },
+          "5-6": { course: "家政", teacher: "何綜合", tag: "" },
+          "5-7": { course: "彈性", teacher: "陳國文", tag: "" },
+          "5-8": { course: "", teacher: "", tag: "" }
         }
-      }
-
-      if (Object.hasOwn(result, 'swap_rules')) {
-        validateSwapRules(result);
-      }
-
-      const select = document.getElementById('targetSelect');
-      const selected = select.value;
-      const classIds = Object.keys(result.data).sort((a, b) => a.localeCompare(b, 'zh-TW', {numeric: true}));
-      select.replaceChildren(...classIds.map(id => new Option(id + ' 班課表', id)));
-      // 保留目前檢視的班級，缺少時明確顯示，避免切到其他班。
-      if (selected && !Object.hasOwn(result.data, selected)) {
-        select.add(new Option(selected + ' 班（未匯入）', selected));
-      }
-      select.value = selected || classIds[0];
-      timetable = result;
-      undoHistory.length = 0;
-      swapSelection = [];
-      cycleSearchFailed = false;
-      const teacherSelect = document.getElementById('teacherSelect');
-      const oldTeacher = teacherSelect.value;
-      teacherSelect.replaceChildren(...[...teacherSchedules(timetable.data)].map(([id, info]) =>
-        new Option(info.name + '（' + id + '）', id)));
-      if ([...teacherSelect.options].some(option => option.value === oldTeacher)) {
-        teacherSelect.value = oldTeacher;
-      }
-      renderTimetable();
-    }
-
-    function teacherSchedules(data) {
-      const schedules = new Map();
-      for (const [classId, group] of Object.entries(data)) {
-        for (const [slot, lesson] of Object.entries(group.grid)) {
-          const id = lesson.teacher_id || lesson.teacher;
-          if (!schedules.has(id)) schedules.set(id, {name: lesson.teacher, grid: new Map()});
-          const grid = schedules.get(id).grid;
-          if (!grid.has(slot)) grid.set(slot, []);
-          grid.get(slot).push({...lesson, classId});
-        }
-      }
-      return schedules;
-    }
-
-    function availability(id, slot, teacher) {
-      const lessons = teacher.grid.get(slot);
-      if (lessons?.length) return '有課：' + lessons.map(lesson => lesson.classId + ' ' + lesson.course).join('、');
-      const slots = timetable.swap_rules?.allowed_slots[id];
-      if (!slots) return '空堂／禁排未確認';
-      return slots.includes(slot) ? '空堂／可排' : '禁排';
-    }
-
-    function renderAvailability() {
-      const list = document.getElementById('availabilityList');
-      list.replaceChildren();
-      if (!timetable) return;
-      for (const [id, teacher] of teacherSchedules(timetable.data)) {
-        const li = document.createElement('li');
-        li.textContent = teacher.name + '（' + id + '）｜' + availability(id, availabilitySlot.value, teacher);
-        list.append(li);
-      }
-    }
-
-    function validateSwapRules(result) {
-      const rules = result.swap_rules;
-      const courseIds = new Set();
-      const invalid = '課表的互換規則不完整或格式錯誤。原課表已保留。';
-      if (!isRecord(rules) || !isRecord(rules.allowed_slots) ||
-          !Object.values(rules.allowed_slots).every(slots => Array.isArray(slots) && slots.length &&
-            slots.every(slot => typeof slot === 'string' && SLOT_PATTERN.test(slot))) ||
-          !Array.isArray(rules.sync_assignments) || !Array.isArray(rules.wednesday_assignments)) {
-        throw new Error(invalid);
-      }
-      for (const {grid} of Object.values(result.data)) {
-        for (const lesson of Object.values(grid)) {
-          if (!nonempty(lesson.teacher_id) || !Object.hasOwn(rules.allowed_slots, lesson.teacher_id) ||
-              !Number.isInteger(lesson.assignment_id) || lesson.assignment_id < 0) throw new Error(invalid);
-          courseIds.add(lesson.assignment_id);
-        }
-      }
-      if (!rules.sync_assignments.every(group => Array.isArray(group) && group.length >= 2 &&
-            group.every(id => courseIds.has(id))) ||
-          !rules.wednesday_assignments.every(id => courseIds.has(id))) throw new Error(invalid);
-
-      const conflict = scheduleConflict(result.data, rules);
-      if (conflict) throw new Error('匯入課表違反硬限制：' + conflict + ' 原課表已保留。');
-    }
-
-    function scheduleConflict(data, rules) {
-      const assignments = new Map();
-      for (const [id, teacher] of teacherSchedules(data)) {
-        for (const [slot, lessons] of teacher.grid) {
-          if (!rules.allowed_slots[id].includes(slot)) return teacher.name + '在' + slotLabel(slot) + '禁排。';
-          if (lessons.length > 1) {
-            return teacher.name + '在' + slotLabel(slot) + '教師衝堂（' +
-              lessons.map(lesson => lesson.classId + ' 班').join('、') + '）。';
-          }
-          const lesson = lessons[0];
-          if (!assignments.has(lesson.assignment_id)) {
-            assignments.set(lesson.assignment_id, {name: lesson.classId + ' 班 ' + lesson.course, slots: []});
-          }
-          assignments.get(lesson.assignment_id).slots.push(slot);
-        }
-      }
-      for (const ids of rules.sync_assignments) {
-        const courses = ids.map(id => assignments.get(id));
-        const reference = courses[0].slots;
-        if (courses.some(course => course.slots.length !== reference.length ||
-            reference.some(slot => !course.slots.includes(slot)))) {
-          return '資源班同步時段會失去一致（' + courses.map(course => course.name).join('、') + '）。';
-        }
-      }
-      for (const id of rules.wednesday_assignments) {
-        const course = assignments.get(id);
-        if (course.slots.length !== 1 || !course.slots[0].startsWith('3-')) {
-          return course.name + '須排在星期三。';
-        }
-      }
-      return '';
-    }
-
-    function pickSwapCell(classId, slot) {
-      cycleSearchFailed = false;
-      const same = selection => selection.classId === classId && selection.slot === slot;
-      if (swapSelection.some(same)) {
-        swapSelection = swapSelection.filter(selection => !same(selection));
-      } else {
-        if (swapSelection.length >= 2) swapSelection = [];
-        swapSelection.push({classId, slot});
-      }
-      renderTimetable();
-    }
-
-    function previewSwap(selection = swapSelection) {
-      if (!timetable?.swap_rules || selection.length < 2) return null;
-      const occupiedSlots = new Map(selection.map(({classId, slot}) => [slot, classId]));
-      if (occupiedSlots.size !== selection.length) {
-        return {error: '請選擇不同時段的課節。'};
-      }
-      const moves = selection.map(({classId, slot}, index) => ({
-        classId, slot, destination: selection[(index + 1) % selection.length].slot,
-        lesson: timetable.data[classId].grid[slot]
-      }));
-      const rules = timetable.swap_rules;
-      for (const {classId, destination, lesson} of moves) {
-        if (timetable.data[classId].grid[destination] && occupiedSlots.get(destination) !== classId) {
-          return {error: classId + ' 班在' + slotLabel(destination) + '已有課（班級衝堂）。'};
-        }
-        if (!rules.allowed_slots[lesson.teacher_id].includes(destination)) {
-          return {error: lesson.teacher + '在' + slotLabel(destination) + '禁排。'};
-        }
-      }
-      const data = structuredClone(timetable.data);
-      for (const {classId, slot} of moves) delete data[classId].grid[slot];
-      for (const {classId, destination, lesson} of moves) data[classId].grid[destination] = lesson;
-      return {data, error: scheduleConflict(data, rules)};
-    }
-
-    function findCycle() {
-      if (swapSelection.length !== 2 || !previewSwap()?.error) return;
-      const [a, b] = swapSelection;
-      for (const [classId, {grid}] of Object.entries(timetable.data)) {
-        for (const slot of Object.keys(grid)) {
-          if (slot === a.slot || slot === b.slot) continue;
-          const c = {classId, slot};
-          for (const selection of [[a, b, c], [a, c, b]]) {
-            if (!previewSwap(selection).error) {
-              swapSelection = selection;
-              cycleSearchFailed = false;
-              renderTimetable();
-              document.getElementById("applySwapButton").focus();
-              return;
-            }
-          }
-        }
-      }
-      cycleSearchFailed = true;
-      renderSwapControls();
-    }
-
-    function renderSwapControls() {
-      const enabled = Boolean(timetable?.swap_rules);
-      document.getElementById('swapHint').textContent = enabled
-        ? '在班級課表點選兩個已排課節。兩節無法互換時，可尋找第三節。每堂課仍由原班上課。'
-        : '這份結果沒有互換規則。請用新版求解引擎重新下載結果以啟用互換。';
-      const preview = previewSwap();
-      const lines = swapSelection.map(({classId, slot}, index) => {
-        const lesson = timetable.data[classId].grid[slot];
-        const destination = swapSelection.length > 1 ? swapSelection[(index + 1) % swapSelection.length].slot : null;
-        return classId + ' 班 ' + lesson.course + '／' + lesson.teacher + '：' + slotLabel(slot) +
-          (destination ? ' 改至 ' + slotLabel(destination) : '');
-      });
-      if (preview) lines.push(preview.error ? '不可互換：' + preview.error : '可互換：通過硬限制檢查。');
-      if (cycleSearchFailed) lines.push('在目前課表中找不到符合硬限制的三方互換。');
-      const display = document.getElementById('swapPreview');
-      display.textContent = lines.join('\n');
-      display.classList.toggle('text-red-700', Boolean(preview?.error));
-      display.classList.toggle('text-emerald-800', Boolean(preview && !preview.error));
-      const applyButton = document.getElementById('applySwapButton');
-      applyButton.disabled = !preview || Boolean(preview.error);
-      applyButton.textContent = swapSelection.length === 3 ? '套用三方互換' : '套用互換';
-      document.getElementById('findCycleButton').disabled = swapSelection.length !== 2 || !preview?.error || cycleSearchFailed;
-      document.getElementById('clearSwapButton').disabled = swapSelection.length === 0;
-      document.getElementById('undoSwapButton').disabled = undoHistory.length === 0;
-    }
-
-    function resetSwap() {
-      swapSelection = [];
-      cycleSearchFailed = false;
-      renderTimetable();
-    }
-
-    function applySwap() {
-      const preview = previewSwap();
-      if (!preview || preview.error) return;
-      undoHistory.push(timetable);
-      timetable = {
-        ...timetable, data: preview.data, parent_result_id: timetable.result_id,
-        result_id: crypto.randomUUID(), generated_at: new Date().toISOString()
-      };
-      resetSwap();
-    }
-
-    function undoSwap() {
-      if (!undoHistory.length) return;
-      timetable = undoHistory.pop();
-      resetSwap();
-    }
-
-    function exportTimetable() {
-      if (timetable) downloadJson('timetable_data.json', JSON.stringify(timetable, null, 2));
-    }
-
-    function addCellContent(parent, text, className) {
-      if (!text) return;
-      const label = document.createElement('span');
-      label.className = className;
-      label.textContent = text;
-      parent.append(label);
-    }
-
-    function renderTimetable() {
-      const teacherView = document.getElementById('viewMode').value === 'teacher';
-      const classSelect = document.getElementById('targetSelect');
-      const teacherSelect = document.getElementById('teacherSelect');
-      classSelect.classList.toggle('hidden', teacherView);
-      teacherSelect.classList.toggle('hidden', !teacherView);
-      document.getElementById('classLabel').classList.toggle('hidden', teacherView);
-      document.getElementById('teacherLabel').classList.toggle('hidden', !teacherView);
-      const classId = classSelect.value;
-      const data = timetable && Object.hasOwn(timetable.data, classId) ? timetable.data[classId] : null;
-      const teacherId = teacherSelect.value;
-      const teacher = teacherView && timetable ? teacherSchedules(timetable.data).get(teacherId) : null;
-      document.getElementById('timetableTitle').textContent = teacherView
-        ? (teacher ? teacher.name + ' 教師課表' : '教師課表')
-        : (classId ? classId + ' 班級課表' : '班級課表');
-      document.getElementById('timetableSubtitle').textContent = teacher
-        ? timetable.semester + ' ／ 教師 ' + teacherId
-        : (!teacherView && data ? timetable.semester + ' ／ 導師 ' + (data.homeroom || '未提供')
-          : (!teacherView && timetable ? '此班未包含在匯入結果。' : ''));
-      document.getElementById('timetableEmail').disabled = teacherView || !data;
-      for (const slot of ALL_SLOTS) {
-        const cell = document.getElementById('cell-' + slot);
-        cell.replaceChildren();
-        if (teacherView) {
-          if (!teacher) continue;
-          const lessons = teacher.grid.get(slot);
-          if (!lessons?.length) {
-            const status = availability(teacherId, slot, teacher);
-            addCellContent(cell, status, status === '禁排' ? 'text-sm text-red-700' : 'text-sm text-gray-600');
-            continue;
-          }
-          for (const lesson of lessons) {
-            const line = document.createElement('div');
-            addCellContent(line, lesson.course, 'course-badge');
-            addCellContent(line, lesson.classId + ' 班', 'teacher-badge');
-            addCellContent(line, lesson.tag, 'sync-tag');
-            cell.append(line);
-          }
-          continue;
-        }
-        const item = data?.grid[slot];
-        if (!item) continue;
-        const interactive = Boolean(timetable.swap_rules);
-        const content = document.createElement(interactive ? 'button' : 'div');
-        content.className = 'flex flex-col items-center justify-center h-full w-full';
-        if (interactive) {
-          const picked = swapSelection.some(entry => entry.classId === classId && entry.slot === slot);
-          content.type = 'button';
-          content.setAttribute('aria-label', classId + ' 班 ' + slotLabel(slot) + ' ' + item.course);
-          content.setAttribute('aria-pressed', String(picked));
-          if (picked) content.classList.add('outline', 'outline-2', 'outline-blue-600');
-          content.onclick = () => {
-            pickSwapCell(classId, slot);
-            cell.querySelector('button')?.focus({preventScroll: true});
-          };
-        }
-        addCellContent(content, item.course, 'course-badge');
-        addCellContent(content, item.teacher, 'teacher-badge');
-        addCellContent(content, item.tag, 'sync-tag');
-        cell.append(content);
-      }
-      document.getElementById('timetableTools').classList.toggle('hidden', !timetable);
-      if (timetable) {
-        const time = new Date(timetable.generated_at).toLocaleString('zh-TW', {timeZone: 'Asia/Taipei'});
-        document.getElementById('resultStatus').textContent = '已載入 ' + Object.keys(timetable.data).length +
-          ' 班 ／ ' + time + '（臺北時間） ／ 結果 ' + timetable.result_id + ' ／ 設定 ' + timetable.settings_id;
-        renderAvailability();
-        renderSwapControls();
-      }
-    }
-
-    function changeTheme(themeName) {
-      document.body.className = themeName;
-    }
-
-    function switchMainTab(tab) {
-      const btnTime = document.getElementById('btnTabTimetable');
-      const btnConfig = document.getElementById('btnTabConfig');
-      const btnSub = document.getElementById('btnTabSub');
-      const btnBells = document.getElementById('btnTabBells');
-
-      const secTime = document.getElementById('sectionTimetable');
-      const secConfig = document.getElementById('sectionConfig');
-      const secSub = document.getElementById('sectionSubstitution');
-      const secBells = document.getElementById('sectionBells');
-
-      // 重設所有按鈕樣式
-      [btnTime, btnConfig, btnSub, btnBells].forEach(b => {
-        b.className = "px-3 py-1.5 text-xs font-bold rounded-lg text-gray-600 hover:text-gray-900";
-      });
-      [secTime, secConfig, secSub, secBells].forEach(s => s.classList.add('hidden'));
-
-      if (tab === 'timetable') {
-        secTime.classList.remove('hidden');
-        btnTime.className = "px-3 py-1.5 text-xs font-bold rounded-lg bg-white shadow-sm text-gray-800";
-      } else if (tab === 'config') {
-        secConfig.classList.remove('hidden');
-        btnConfig.className = "px-3 py-1.5 text-xs font-bold rounded-lg bg-white shadow-sm text-gray-800";
-      } else if (tab === 'bells') {
-        secBells.classList.remove('hidden');
-        btnBells.className = "px-3 py-1.5 text-xs font-bold rounded-lg bg-white shadow-sm text-gray-800";
-      } else {
-        secSub.classList.remove('hidden');
-        if (activeDay?.schedule !== timetable) loadSubstitutionDay();
-        listSharedSchedules().catch(error => { syncStatus.textContent = error.message; });
-        btnSub.className = "px-3 py-1.5 text-xs font-bold rounded-lg bg-white shadow-sm text-gray-800";
-      }
-    }
-
-    const configStatus = document.getElementById('configStatus');
-    const constraintList = document.getElementById('teacherConstraintList');
-
-    function readAllocationFile(input) {
-      return readJson(input, 'configStatus', applyAllocation);
-    }
-
-    function applyAllocation(allocation) {
-      if (!isRecord(allocation) || !isRecord(allocation.teachers) ||
-          !Array.isArray(allocation.assignments) || !allocation.assignments.length) {
-        throw new Error('配課 JSON 須含教師名冊 teachers 與配課清單 assignments。');
-      }
-      const ids = [...new Set(allocation.assignments.map(item => item?.teacher))];
-      const nextRoster = ids.map(id => {
-        if (!nonempty(id) || !Object.hasOwn(allocation.teachers, id) || !isRecord(allocation.teachers[id])) {
-          throw new Error('配課中的教師 ' + (id ?? '（空白）') + ' 不在名冊。');
-        }
-        return [id, allocation.teachers[id].name || id];
-      });
-      const draft = collectRows();
-      roster = nextRoster;
-      if (!document.getElementById('semester').value && nonempty(allocation.semester)) {
-        document.getElementById('semester').value = allocation.semester;
-      }
-      constraintList.replaceChildren();
-      draft.forEach(addTeacherConstraintRow);
-      document.getElementById('addConstraint').disabled = false;
-      document.getElementById('exportSettings').disabled = false;
-      configStatus.textContent = '已載入 ' + roster.length + ' 位有配課的教師。';
-    }
-
-    function addTeacherConstraintRow(row = {}) {
-      const fieldset = document.createElement('fieldset');
-      fieldset.className = 'p-3 rounded-lg border border-gray-300 text-sm space-y-2';
-      fieldset.innerHTML = '<legend>教師限制</legend><div class="flex flex-wrap gap-3">' +
-        '<label>教師 <select class="teacher border rounded p-1"></select></label>' +
-        '<label>類型 <select class="mode border rounded p-1"><option value="blocked">不可授課</option>' +
-        '<option value="only">只能在所選時段授課</option></select></label>' +
-        '<button type="button" class="remove underline">移除此限制</button></div>';
-      const teachers = fieldset.querySelector('.teacher');
-      teachers.add(new Option('請選教師', ''));
-      roster.forEach(([id, name]) => teachers.add(new Option(name === id ? id : name + '（' + id + '）', id)));
-      if (row.teacher && !roster.some(([id]) => id === row.teacher)) {
-        teachers.add(new Option('未對應到配課：' + row.teacher, row.teacher));
-      }
-      teachers.value = row.teacher || '';
-      fieldset.querySelector('.mode').value = row.mode || 'blocked';
-      fieldset.querySelector('.remove').onclick = () => fieldset.remove();
-
-      DAYS.forEach((day, index) => {
-        const line = document.createElement('div');
-        line.className = 'flex flex-wrap items-center gap-2';
-        const label = document.createElement('span');
-        label.textContent = day;
-        line.append(label);
-        const boxes = PERIODS.map(period => {
-          const option = document.createElement('label');
-          const box = document.createElement('input');
-          box.type = 'checkbox';
-          box.value = (index + 1) + '-' + period;
-          box.checked = row.slots?.includes(box.value) ?? false;
-          box.setAttribute('aria-label', day + '第' + period + '節');
-          option.append(box, ' ' + period + '節');
-          line.append(option);
-          return box;
-        });
-        for (const [title, group] of [['上午', boxes.slice(0, 4)], ['下午', boxes.slice(4)]]) {
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.className = 'border rounded px-2 py-1';
-          button.textContent = title;
-          button.setAttribute('aria-label', day + title + '全選或取消');
-          button.onclick = () => {
-            const checked = group.some(box => !box.checked);
-            group.forEach(box => { box.checked = checked; });
-          };
-          line.append(button);
-        }
-        fieldset.append(line);
-      });
-      constraintList.append(fieldset);
-    }
-
-    function collectRows() {
-      return [...constraintList.children].map(row => ({
-        teacher: row.querySelector('.teacher').value,
-        mode: row.querySelector('.mode').value,
-        slots: [...row.querySelectorAll('input:checked')].map(box => box.value)
-      }));
-    }
-
-    function validateSettings(settings) {
-      if (!isRecord(settings) || settings.schema_version !== 1 || !nonempty(settings.semester) ||
-          !nonempty(settings.settings_id) || !Array.isArray(settings.constraints)) {
-        throw new Error('教師限制設定格式錯誤，請選擇由本頁匯出的 JSON。');
-      }
-      const seen = new Map();
-      settings.constraints.forEach((row, index) => {
-        if (!isRecord(row) || !nonempty(row.teacher) || !['blocked', 'only'].includes(row.mode) ||
-            !Array.isArray(row.slots) || !row.slots.length ||
-            !row.slots.every(slot => typeof slot === 'string' && SLOT_PATTERN.test(slot))) {
-          throw new Error('第 ' + (index + 1) + ' 筆限制須有教師、限制類型及有效節次。');
-        }
-        if (!seen.has(row.teacher)) seen.set(row.teacher, new Set());
-        if (seen.get(row.teacher).has(row.mode)) throw new Error('教師 ' + row.teacher + ' 的同類限制重複，請合併。');
-        seen.get(row.teacher).add(row.mode);
-      });
-    }
-
-    function applySettings(settings) {
-      validateSettings(settings);
-      document.getElementById('semester').value = settings.semester;
-      constraintList.replaceChildren();
-      settings.constraints.forEach(addTeacherConstraintRow);
-      const missing = settings.constraints.filter(row => !roster.some(([id]) => id === row.teacher));
-      configStatus.textContent = missing.length
-        ? '已讀入限制。請載入相符的配課資料並核對教師代碼。'
-        : '已讀入教師限制。請核對後匯出。';
-    }
-
-    function readSettingsFile(input) {
-      return readJson(input, 'configStatus', applySettings);
-    }
-
-    function saveAndDownloadConfig() {
-      try {
-        const semester = document.getElementById('semester').value.trim();
-        if (!semester) throw new Error('請輸入學期。');
-        const settings = {
-          schema_version: 1,
-          semester,
-          settings_id: crypto.randomUUID(),
-          constraints: collectRows()
-        };
-        validateSettings(settings);
-        for (const row of settings.constraints) {
-          if (!roster.some(([id]) => id === row.teacher)) {
-            throw new Error('教師 ' + row.teacher + ' 未對應到配課，請重新選擇。');
-          }
-        }
-        const json = JSON.stringify(settings, null, 2);
-        let stored = true;
-        try {
-          localStorage.setItem(SETTINGS_KEY, json);
-        } catch {
-          stored = false;
-        }
-        downloadJson('teacher_constraints.json', json);
-        configStatus.textContent = stored
-          ? '已儲存並下載設定。請與原配課資料一同上傳 Colab。'
-          : '已下載設定。此瀏覽器無法保留草稿，下次可讀回匯出的檔案。';
-      } catch (error) {
-        configStatus.textContent = error.message;
-      }
-    }
-
-    function downloadJson(filename, json) {
-      const url = URL.createObjectURL(new Blob([json], {type: 'application/json'}));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-
-    const subDate = document.getElementById('subDate');
-    const syncForm = document.getElementById('syncForm');
-    const syncCode = document.getElementById('syncCode');
-    const syncStatus = document.getElementById('syncStatus');
-    const disconnectSync = document.getElementById('disconnectSync');
-    const sharedSchedule = document.getElementById('sharedSchedule');
-    const SYNC_API_ORIGIN = location.origin === 'https://zeroseven-hue.github.io'
-      ? 'https://school-timetable-desk.optimisticjive16.chatgpt.site'
-      : location.origin;
-    const SYNC_SESSION_KEY = 'tyc-substitution-sync-token';
-    let syncToken = sessionStorage.getItem(SYNC_SESSION_KEY) || '';
-
-    syncForm.addEventListener('submit', async event => {
-      event.preventDefault();
-      const button = syncForm.querySelector('button[type="submit"]');
-      const requestedToken = syncCode.value;
-      button.disabled = true;
-      syncStatus.textContent = '正在驗證共用存取碼。';
-      try {
-        await syncRequest('/api/session', requestedToken);
-        sessionStorage.setItem(SYNC_SESSION_KEY, requestedToken);
-        syncToken = requestedToken;
-        syncCode.value = '';
-        renderSyncMode();
-        await loadSubstitutionDay();
-        await listSharedSchedules();
-      } catch (error) {
-        syncStatus.textContent = error.message;
-      } finally {
-        button.disabled = Boolean(syncToken);
-      }
-    });
-
-    disconnectSync.onclick = () => {
-      sessionStorage.removeItem(SYNC_SESSION_KEY);
-      syncToken = '';
-      renderSyncMode();
-      loadSubstitutionDay();
-    };
-
-    async function listSharedSchedules() {
-      const authorization = syncToken;
-      if (!authorization) return;
-      const versions = await syncRequest('/api/schedules', authorization);
-      if (syncToken !== authorization) return;
-      sharedSchedule.replaceChildren(new Option(versions.length ? '選擇共用課表' : '尚無共用課表', ''));
-      for (const {id, semester, generated_at} of versions) {
-        const date = new Date(generated_at).toLocaleString('zh-TW', {timeZone: 'Asia/Taipei'});
-        sharedSchedule.add(new Option(semester + ' ／ ' + date + ' ／ ' + id.slice(0, 8), id));
-      }
-      if (versions.some(version => version.id === timetable?.result_id)) sharedSchedule.value = timetable.result_id;
-    }
-
-    sharedSchedule.onchange = async () => {
-      if (!sharedSchedule.value || !syncToken) return;
-      const id = sharedSchedule.value;
-      const authorization = syncToken;
-      try {
-        const schedule = await syncRequest('/api/schedules/' + encodeURIComponent(id), authorization);
-        if (syncToken !== authorization || sharedSchedule.value !== id) return;
-        applyTimetable(schedule);
-        await loadSubstitutionDay();
-      } catch (error) {
-        syncStatus.textContent = error.message;
+      },
+      "空白範本": {
+        title: "課表",
+        homeroom: "",
+        grid: {}
       }
     };
 
-    function renderSyncMode() {
-      syncCode.disabled = Boolean(syncToken);
-      syncForm.querySelector('button[type="submit"]').disabled = Boolean(syncToken);
-      disconnectSync.hidden = !syncToken;
-      document.getElementById('sharedScheduleLabel').hidden = !syncToken;
-      syncStatus.textContent = syncToken ? '使用伺服器共用紀錄。'
-        : '使用本機紀錄。請從共用服務網址開啟本頁，再輸入存取碼以跨裝置查詢。';
-    }
+    let timetableStore = {};
+    let substitutions = [];
 
-    async function syncRequest(path, authorization, body) {
-      let response;
-      try {
-        response = await fetch(new URL(path, SYNC_API_ORIGIN), {
-          method: body === undefined ? 'GET' : 'POST',
-          credentials: 'omit',
-          redirect: 'error',
-          headers: body === undefined ? {Authorization: 'Bearer ' + authorization}
-            : {Authorization: 'Bearer ' + authorization, 'Content-Type': 'application/json'},
-          body: body === undefined ? undefined : JSON.stringify(body),
-          cache: 'no-store'
+    // ---------------------------------------------------------
+    // 1. 建立滿版 A4 表格 DOM (第一節~第四節 + 午休 + 第五節~第八節)
+    // ---------------------------------------------------------
+    function buildTableRows() {
+      const tbody = document.getElementById('timetableBody');
+      // 保留第一列早修列
+      while (tbody.children.length > 1) {
+        tbody.removeChild(tbody.lastChild);
+      }
+
+      const makePeriodRow = (meta) => {
+        const tr = document.createElement('tr');
+        tr.className = 'period-row';
+        let cellsHtml = `
+          <td class="period-col px-1 py-1">
+            <span class="period-pill">${meta.label}</span>
+            <div class="period-time">${meta.time}</div>
+          </td>
+        `;
+        DAYS.forEach((day, idx) => {
+          const dayNum = idx + 1;
+          cellsHtml += `
+            <td class="course-cell" data-period="${meta.p}" data-day="${day}" data-day-num="${dayNum}">
+              <div class="cell-content-box">
+                <div class="course-title" contenteditable="true" data-placeholder="科目"></div>
+                <div class="teacher-title" contenteditable="true" data-placeholder="班級/老師"></div>
+                <div class="cell-tag"></div>
+              </div>
+            </td>
+          `;
         });
-      } catch {
-        throw new Error('目前無法連接共用服務，請重試。');
-      }
-      const payload = await response.json().catch(() => null);
-      if (!response.ok || payload === null) {
-        throw new Error(typeof payload === 'string' ? payload : '此網址未提供可用的共用服務。');
-      }
-      return payload;
-    }
-
-    function sharedDayUrl(schedule, date) {
-      return '/api/schedules/' + encodeURIComponent(schedule.result_id) + '/days/' + date;
-    }
-    const subOriginal = document.getElementById('subOriginal');
-    const subLessons = document.getElementById('subLessons');
-    const subChoices = document.getElementById('subChoices');
-    const subStatus = document.getElementById('subStatus');
-    const subApprove = document.getElementById('subApprove');
-    const actualMode = document.getElementById('actualMode');
-    const actualTarget = document.getElementById('actualTarget');
-    const actualGrid = document.getElementById('actualGrid');
-    let activeDay = null;
-    let dayLoad = 0;
-    let approving = false;
-    let database;
-    const approvalsChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('tyc-schedule-approvals') : null;
-    subDate.value = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Taipei'}).format(new Date());
-
-    if (approvalsChannel) {
-      approvalsChannel.onmessage = ({data}) => {
-        if (activeDay && data?.key === activeDay.key && data.shared === Boolean(activeDay.authorization)) refreshActualDay();
+        tr.innerHTML = cellsHtml;
+        return tr;
       };
-    }
 
-    renderSyncMode();
-    setInterval(() => {
-      if (activeDay?.authorization && activeDay.schedule.swap_rules && !document.hidden &&
-          !document.getElementById('sectionSubstitution').classList.contains('hidden')) refreshActualDay();
-    }, 10000);
+      // 第一~四節
+      for (let i = 0; i < 4; i++) tbody.appendChild(makePeriodRow(PERIOD_META[i]));
 
-    async function refreshActualDay() {
-      const view = activeDay;
-      if (!view || view.refreshing) return;
-      view.refreshing = true;
-      try {
-        const updated = await (view.authorization
-          ? syncRequest(sharedDayUrl(view.schedule, view.date), view.authorization)
-          : accessDay(view.key));
-        if (activeDay === view && updated && updated.revision > view.record.revision) {
-          view.record = updated;
-          renderActualTimetable();
-          subStatus.textContent = '此日已有新異動。核准時會重新檢查已選人選。';
-        }
-        if (activeDay === view && view.authorization) renderSyncMode();
-      } catch {
-        if (activeDay === view) syncStatus.textContent = '連線中斷，畫面保留上次讀取的課表。核准須連線。';
-      } finally {
-        view.refreshing = false;
-      }
-    }
+      // 午休列 (11:50~12:55)
+      const lunchTr = document.createElement('tr');
+      lunchTr.className = 'lunch-row';
+      lunchTr.innerHTML = `
+        <td class="lunch-time-cell px-1">
+          <div class="text-[10px] md:text-xs font-mono font-bold">11:50~12:55</div>
+        </td>
+        <td colspan="5" class="px-2 text-center font-bold">
+          <div class="flex items-center justify-center gap-3 text-[11px] md:text-xs">
+            <span class="inline-flex items-center gap-1"><span class="cute-inline">🍱</span> <span class="font-mono">11:50~12:25</span> 用餐</span>
+            <span style="color: var(--lunch-sep)">|</span>
+            <span class="inline-flex items-center gap-1"><span class="cute-inline">💤</span> <span class="font-mono">12:25~12:55</span> 午休</span>
+          </div>
+        </td>
+      `;
+      tbody.appendChild(lunchTr);
 
-    function openSubstitutionDatabase() {
-      if (!database) {
-        database = new Promise((resolve, reject) => {
-          const request = indexedDB.open('tyc-schedule-substitutions', 1);
-          request.onupgradeneeded = () => request.result.createObjectStore('days');
-          request.onsuccess = () => resolve(request.result);
-          request.onerror = () => reject(request.error);
-        }).catch(error => {
-          database = undefined;
-          throw error;
+      // 第五~八節
+      for (let i = 4; i < 8; i++) tbody.appendChild(makePeriodRow(PERIOD_META[i]));
+
+      // 綁定防貼上樣式與自動存檔事件
+      tbody.querySelectorAll('.course-title, .teacher-title').forEach(el => {
+        el.addEventListener('paste', (e) => {
+          e.preventDefault();
+          const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+          document.execCommand('insertText', false, text);
         });
-      }
-      return database;
-    }
-
-    // 讀取現況、驗衝與寫入同一筆日期紀錄，讓同瀏覽器的多分頁依序核准。
-    async function accessDay(key, update) {
-      const connection = await openSubstitutionDatabase();
-      return new Promise((resolve, reject) => {
-        const transaction = connection.transaction('days', update ? 'readwrite' : 'readonly');
-        const store = transaction.objectStore('days');
-        const request = store.get(key);
-        let result, failure;
-        request.onsuccess = () => {
-          result = request.result;
-          if (!update) return;
-          try {
-            result = update(result);
-            store.put(result, key);
-          } catch (error) {
-            failure = error;
-            transaction.abort();
-          }
-        };
-        transaction.oncomplete = () => resolve(result);
-        transaction.onabort = () => reject(failure || transaction.error || new Error('無法儲存實際課表。'));
+        el.addEventListener('input', () => {
+          saveCurrentGridToStore();
+        });
       });
     }
 
-    function weekdayOf(date) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return 0;
-      const parsed = new Date(date + 'T00:00:00Z');
-      if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) return 0;
-      const day = parsed.getUTCDay();
-      return day >= 1 && day <= 5 ? day : 0;
-    }
-
-    async function loadSubstitutionDay() {
-      const token = ++dayLoad;
-      const schedule = timetable;
-      const authorization = syncToken;
-      const date = subDate.value;
-      const weekday = weekdayOf(date);
-      const selectedTarget = actualTarget.value;
-      activeDay = null;
-      subOriginal.disabled = true;
-      subOriginal.replaceChildren(new Option('請選擇教師', ''));
-      renderLeaveLessons();
-      updateActualTargets();
-      if (!schedule || !weekday) {
-        subStatus.textContent = schedule ? '請選擇週一至週五的日期。'
-          : (authorization ? '請選擇共用課表版本，或先從課表頁匯入排課結果。' : '請先從課表頁匯入排課結果。');
-        return;
-      }
-      subStatus.textContent = '正在讀取實際課表。';
-      const key = JSON.stringify([schedule.result_id, date]);
-      const slots = PERIODS.map(period => weekday + '-' + period);
-      const baseData = Object.fromEntries(Object.entries(schedule.data).map(([classId, info]) => [
-        classId, {...info, grid: Object.fromEntries(slots.filter(slot => info.grid[slot]).map(slot => [slot, info.grid[slot]]))}
-      ]));
+    // ---------------------------------------------------------
+    // 2. 載入 / 儲存本地資料
+    // ---------------------------------------------------------
+    function loadAllData() {
       try {
-        let saved;
-        if (authorization && schedule.swap_rules) {
-          await syncRequest('/api/schedules', authorization, schedule);
-          saved = await syncRequest(sharedDayUrl(schedule, date), authorization);
-          if (token !== dayLoad) return;
-          await listSharedSchedules();
-        } else if (!authorization) {
-          saved = await accessDay(key);
-        }
-        if (token !== dayLoad || timetable !== schedule) return;
-        const teachers = teacherSchedules(schedule.data);
-        activeDay = {key, date, slots, schedule, teachers, baseData, authorization, record: saved || {revision: 0, data: baseData}};
-        for (const [id, {name}] of teachers) subOriginal.add(new Option(name + '（' + id + '）', id));
-        subOriginal.disabled = !schedule.swap_rules;
-        renderLeaveLessons();
-        updateActualTargets(selectedTarget);
-        subStatus.textContent = schedule.swap_rules
-          ? date + (authorization ? ' 已載入，可在其他裝置連接共用紀錄並查詢此版本。' : ' 已載入，核准紀錄限本瀏覽器與本課表版本。')
-          : '此結果缺少授課時段限制。請用新版引擎產出課表後再安排代課。';
-      } catch (error) {
-        if (token === dayLoad) subStatus.textContent = authorization ? error.message : '無法讀取本機實際課表。請確認瀏覽器允許網站儲存資料。';
-      }
-    }
-
-    function dayLessons(data) {
-      return Object.entries(data).flatMap(([classId, {grid}]) =>
-        Object.entries(grid).map(([slot, lesson]) => ({classId, slot, lesson})));
-    }
-
-    function renderLeaveLessons() {
-      subLessons.replaceChildren();
-      subChoices.replaceChildren();
-      subApprove.disabled = true;
-      if (!activeDay || !subOriginal.value) return;
-      const lessons = dayLessons(activeDay.record.data).filter(({lesson}) =>
-        lesson.teacher_id === subOriginal.value && !lesson.substitution);
-      const legend = document.createElement('legend');
-      legend.textContent = '請假節次';
-      legend.className = 'font-bold';
-      subLessons.append(legend);
-      if (!lessons.length) {
-        const empty = document.createElement('p');
-        empty.textContent = '此教師當日沒有可選的原授課節次。';
-        subLessons.append(empty);
-      }
-      for (const {classId, slot, lesson} of lessons.sort((a, b) => a.slot.localeCompare(b.slot))) {
-        const label = document.createElement('label');
-        label.className = 'block';
-        const box = document.createElement('input');
-        box.type = 'checkbox';
-        box.dataset.classId = classId;
-        box.dataset.slot = slot;
-        box.onchange = renderSubstituteChoices;
-        label.append(box, ' ' + slotLabel(slot) + ' ／ ' + classId + ' 班 ' + lesson.course);
-        subLessons.append(label);
-      }
-    }
-
-    function eligibleSubstitutes(view, data, slot, originalId, course) {
-      const day = dayLessons(data);
-      const loads = new Map();
-      const unavailable = new Set([originalId]);
-      for (const entry of day) {
-        const id = entry.lesson.teacher_id;
-        loads.set(id, (loads.get(id) || 0) + 1);
-        if (entry.slot !== slot) continue;
-        unavailable.add(id);
-        if (entry.lesson.substitution) unavailable.add(entry.lesson.substitution.originalId);
-      }
-      const options = [];
-      for (const [id, teacher] of view.teachers) {
-        if (unavailable.has(id) || !view.schedule.swap_rules.allowed_slots[id]?.includes(slot)) continue;
-        const sameSubject = [...teacher.grid.values()].some(lessons => lessons.some(item => item.course === course));
-        options.push({id, name: teacher.name, sameSubject, load: loads.get(id) || 0});
-      }
-      return options.sort((a, b) => Number(b.sameSubject) - Number(a.sameSubject) ||
-        a.load - b.load || a.name.localeCompare(b.name, 'zh-TW'));
-    }
-
-    function renderSubstituteChoices() {
-      const prior = new Map([...subChoices.querySelectorAll('select')].map(select =>
-        [JSON.stringify([select.dataset.classId, select.dataset.slot]), select.value]));
-      subChoices.replaceChildren();
-      const view = activeDay;
-      if (!view) return;
-      for (const {dataset: {classId, slot}} of subLessons.querySelectorAll('input:checked')) {
-        const lesson = view.record.data[classId].grid[slot];
-        if (lesson.substitution) continue;
-        const options = eligibleSubstitutes(view, view.record.data, slot, lesson.teacher_id, lesson.course);
-        const label = document.createElement('label');
-        label.className = 'block text-sm';
-        label.textContent = classId + ' 班 ' + slotLabel(slot) + ' ' + lesson.course + ' 代課教師';
-        const select = document.createElement('select');
-        Object.assign(select.dataset, {classId, slot, originalId: lesson.teacher_id, assignmentId: lesson.assignment_id});
-        select.className = 'block border rounded p-2 max-w-full';
-        select.add(new Option(options.length ? '請選擇代課教師' : '此節沒有可用人選', ''));
-        for (const option of options) {
-          select.add(new Option(option.name + '（' + option.id + '）／當日 ' + option.load + ' 節' +
-            (option.sameSubject ? '／同科' : ''), option.id));
-        }
-        const previous = prior.get(JSON.stringify([classId, slot]));
-        if (options.some(option => option.id === previous)) select.value = previous;
-        select.onchange = syncApproveButton;
-        label.append(select);
-        subChoices.append(label);
-      }
-      syncApproveButton();
-    }
-
-    function syncApproveButton() {
-      const choices = [...subChoices.querySelectorAll('select')];
-      const pickedCount = subLessons.querySelectorAll('input:checked').length;
-      subApprove.disabled = approving || !choices.length || choices.length !== pickedCount ||
-        choices.some(select => !select.value);
-    }
-
-    async function approveSubstitutions() {
-      if (approving || subApprove.disabled || !activeDay) return;
-      const view = activeDay;
-      const choices = [...subChoices.querySelectorAll('select')].map(select =>
-        ({...select.dataset, substituteId: select.value}));
-      approving = true;
-      syncApproveButton();
-      try {
-        const updated = await (view.authorization
-          ? syncRequest(sharedDayUrl(view.schedule, view.date) + '/approvals', view.authorization, choices)
-          : accessDay(view.key, saved => {
-          const data = structuredClone(saved?.data || view.baseData);
-          for (const {classId, slot, originalId, assignmentId, substituteId} of choices) {
-            const lesson = data[classId]?.grid[slot];
-            const label = classId + ' 班 ' + slotLabel(slot);
-            if (!lesson || lesson.substitution || lesson.teacher_id !== originalId ||
-                String(lesson.assignment_id) !== assignmentId) {
-              throw new Error(label + ' 已被異動，本次未核准。請讀取最新課表。');
-            }
-            const candidate = eligibleSubstitutes(view, data, slot, originalId, lesson.course)
-              .find(option => option.id === substituteId);
-            if (!candidate) {
-              throw new Error(label + ' 的代課人選已不可排（衝堂、請假或禁排），本次未核准。');
-            }
-            data[classId].grid[slot] = {
-              ...lesson, teacher_id: substituteId, teacher: candidate.name,
-              substitution: {originalId, originalName: lesson.teacher, approvedAt: new Date().toISOString()}
-            };
-          }
-          return {data, revision: (saved?.revision || 0) + 1};
-        }));
-        approvalsChannel?.postMessage({key: view.key, shared: Boolean(view.authorization)});
-        if (activeDay === view) {
-          if (updated.revision > view.record.revision) view.record = updated;
-          renderLeaveLessons();
-          renderActualTimetable();
-          subStatus.textContent = view.date + ' 已核准 ' + choices.length + ' 節，實際課表已更新。';
-        }
-      } catch (error) {
-        if (activeDay === view) subStatus.textContent = error.message || '無法核准，本次未儲存。';
-      } finally {
-        approving = false;
-        syncApproveButton();
-      }
-    }
-
-    function updateActualTargets(selected = actualTarget.value) {
-      const options = activeDay
-        ? (actualMode.value === 'class'
-          ? Object.keys(activeDay.record.data).sort().map(id => new Option(id + ' 班', id))
-          : [...activeDay.teachers].map(([id, {name}]) => new Option(name + '（' + id + '）', id)))
-        : [];
-      actualTarget.replaceChildren(...options);
-      actualTarget.disabled = !options.length;
-      if (options.some(option => option.value === selected)) actualTarget.value = selected;
-      renderActualTimetable();
-    }
-
-    function renderActualTimetable() {
-      const view = activeDay;
-      const title = document.getElementById('actualTitle');
-      actualGrid.replaceChildren();
-      title.textContent = view ? view.date + ' 實際課表' : '指定日期實際課表';
-      if (!view || !actualTarget.value) return;
-      const target = actualTarget.value;
-      const classes = view.record.data;
-      const teacherView = actualMode.value === 'teacher';
-      const lessons = dayLessons(classes);
-      const day = view.slots[0].split('-')[0];
-      for (const bell of visibleBells()) {
-        const row = actualGrid.insertRow();
-        row.className = bellRowClass(bell);
-        bellHeading(row, bell, 'p-2');
-        const content = row.insertCell();
-        content.className = 'p-2';
-        if (!bell.period) continue;
-        const slot = day + '-' + bell.period;
-        row.dataset.slot = slot;
-        const matches = lessons.filter(entry => entry.slot === slot &&
-          (teacherView
-            ? (entry.lesson.teacher_id === target || entry.lesson.substitution?.originalId === target)
-            : entry.classId === target));
-        content.textContent = matches.length ? matches.map(({classId, lesson}) => {
-          const sub = lesson.substitution;
-          if (!sub) return classId + ' 班 ' + lesson.course + ' ／ ' + lesson.teacher;
-          return classId + ' 班 ' + lesson.course + (teacherView && sub.originalId === target
-            ? ' ／ 請假，由 ' + lesson.teacher + ' 代課'
-            : ' ／ ' + lesson.teacher + '（代課，原任 ' + sub.originalName + '）');
-        }).join('、') : '空堂';
-      }
-    }
-
-    const SCHOOL_BELL_DEFAULTS = [
-      ['導師時間／升旗朝會', '07:45', '08:10', null, 'morning'],
-      ['休息時間', '08:10', '08:15'],
-      ['第 1 節', '08:15', '09:00', 1],
-      ['第 1 節下課', '09:00', '09:10'],
-      ['第 2 節', '09:10', '09:55', 2],
-      ['第 2 節下課', '09:55', '10:10'],
-      ['第 3 節', '10:10', '10:55', 3],
-      ['第 3 節下課', '10:55', '11:05'],
-      ['第 4 節', '11:05', '11:50', 4],
-      ['午餐', '11:50', '12:25', null, 'lunch'],
-      ['午休', '12:25', '12:55', null, 'nap'],
-      ['休息時間', '12:55', '13:00'],
-      ['第 5 節', '13:00', '13:45', 5],
-      ['第 5 節下課', '13:45', '13:55'],
-      ['第 6 節', '13:55', '14:40', 6],
-      ['第 6 節下課／環境整理', '14:40', '14:55'],
-      ['第 7 節', '14:55', '15:40', 7],
-      ['第 7 節下課', '15:40', '15:45'],
-      ['第 8 節', '15:45', '16:30', null, 'display']
-    ].map(([label, start, end, period, kind]) => ({label, start, end, period, kind}));
-    const BELL_STORAGE_KEY = 'tyc-schedule.school-bells.v1';
-    const bellForm = document.getElementById('bellForm');
-    const bellFields = document.getElementById('bellFields');
-    const bellStatus = document.getElementById('bellStatus');
-
-    function validateBellTimes(times) {
-      if (!Array.isArray(times) || times.length !== SCHOOL_BELL_DEFAULTS.length) {
-        throw new Error('作息資料不完整。');
-      }
-      const clock = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
-      times.forEach((entry, index) => {
-        const label = SCHOOL_BELL_DEFAULTS[index].label;
-        if (!entry || typeof entry.start !== 'string' || typeof entry.end !== 'string' ||
-            !clock.test(entry.start) || !clock.test(entry.end) || entry.end <= entry.start) {
-          throw new Error(label + '的結束時間須晚於開始時間。');
-        }
-        if (index && entry.start < times[index - 1].end) {
-          const previous = SCHOOL_BELL_DEFAULTS[index - 1].label;
-          throw new Error(label + '與前一項「' + previous + '」時間重疊。');
-        }
-      });
-    }
-
-    function loadSchoolBells() {
-      try {
-        const saved = localStorage.getItem(BELL_STORAGE_KEY);
-        if (saved) {
-          const times = JSON.parse(saved);
-          validateBellTimes(times);
-          return SCHOOL_BELL_DEFAULTS.map((row, index) => ({...row, start: times[index].start, end: times[index].end}));
-        }
+        const saved = localStorage.getItem(STORAGE_KEY_DATA);
+        timetableStore = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(defaultTimetableStore));
       } catch {
-        bellStatus.textContent = '無法讀取儲存的作息，已顯示學校預設時間。';
+        timetableStore = JSON.parse(JSON.stringify(defaultTimetableStore));
       }
-      return SCHOOL_BELL_DEFAULTS;
-    }
 
-    let schoolBells = loadSchoolBells();
-
-    function renderBellFields(rows) {
-      bellFields.replaceChildren();
-      for (const {label, start, end} of rows) {
-        const row = bellFields.insertRow();
-        row.className = 'border-b';
-        const heading = document.createElement('th');
-        heading.scope = 'row';
-        heading.className = 'p-2 text-sm';
-        heading.textContent = label;
-        row.append(heading);
-        for (const [type, time, name] of [['start', start, '開始時間'], ['end', end, '結束時間']]) {
-          const field = document.createElement('input');
-          field.type = 'time';
-          field.required = true;
-          field.value = time;
-          field.name = type;
-          field.className = 'border rounded p-1 text-sm max-w-full';
-          field.setAttribute('aria-label', label + ' ' + name);
-          row.insertCell().append(field);
-        }
-      }
-    }
-
-    function visibleBells() {
-      const nap = schoolBells.find(bell => bell.kind === 'nap');
-      return schoolBells
-        .filter(bell => bell.period || ['morning', 'lunch', 'display'].includes(bell.kind))
-        .map(bell => {
-          if (bell.kind === 'morning') return {...bell, label: '早修'};
-          if (bell.kind === 'lunch') return {...bell, label: '午休', end: nap.end};
-          return bell;
-        });
-    }
-
-    function bellRowClass(bell) {
-      if (bell.period) return 'period-row';
-      if (bell.kind === 'morning' || bell.kind === 'lunch') return 'special-row ' + bell.kind + '-row';
-      return 'special-row';
-    }
-
-    function bellHeading(row, bell, className) {
-      const heading = document.createElement('th');
-      heading.scope = 'row';
-      heading.className = className;
-      if (bell.period || bell.kind === 'display') addCellContent(heading, bell.label, 'period-label');
-      else heading.append(document.createTextNode(bell.label));
-      addCellContent(heading, bell.start + '–' + bell.end, 'bell-time text-xs font-normal');
-      row.append(heading);
-    }
-
-    function renderWeeklyBellRows() {
-      const grid = document.getElementById('weeklyGrid');
-      grid.replaceChildren();
-      for (const bell of visibleBells()) {
-        const row = grid.insertRow();
-        row.className = bellRowClass(bell);
-        bellHeading(row, bell, 'font-bold text-sm');
-        if (bell.period) {
-          for (let day = 1; day <= DAYS.length; day++) {
-            row.insertCell().id = 'cell-' + day + '-' + bell.period;
+      try {
+        const savedSubs = localStorage.getItem(STORAGE_KEY_SUBS);
+        substitutions = savedSubs ? JSON.parse(savedSubs) : [
+          {
+            type: '公假派代',
+            classId: '803',
+            period: '第3節',
+            subject: '數學',
+            origTeacher: '王大明',
+            coverTeacher: '李美華',
+            reason: '領域研習公假'
+          },
+          {
+            type: '教師互調',
+            classId: '705',
+            period: '第4節 ⮂ 第6節',
+            subject: '英文 / 體育',
+            origTeacher: '陳美麗',
+            coverTeacher: '張志強',
+            reason: '雙方已確認互調'
           }
+        ];
+      } catch {
+        substitutions = [];
+      }
+
+      // 載入 UI 偏好
+      try {
+        const prefs = JSON.parse(localStorage.getItem(STORAGE_KEY_UI) || '{}');
+        if (prefs.theme) {
+          document.getElementById('themeSelect').value = prefs.theme;
+          changeTheme(prefs.theme, false);
+        }
+        if (prefs.courseSize) {
+          currentCourseSize = prefs.courseSize;
+          applyFontSize();
+        }
+      } catch {}
+    }
+
+    function persistStore() {
+      localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(timetableStore));
+    }
+
+    function persistUiPrefs() {
+      localStorage.setItem(STORAGE_KEY_UI, JSON.stringify({
+        theme: document.getElementById('themeSelect').value,
+        courseSize: currentCourseSize
+      }));
+    }
+
+    // ---------------------------------------------------------
+    // 3. 班級 / 教師選單與課表渲染
+    // ---------------------------------------------------------
+    function getAllClassIds() {
+      const list = ['空白範本'];
+      [7, 8, 9].forEach(g => {
+        for (let b = 1; b <= 8; b++) list.push(`${g}0${b}`);
+      });
+      // 加入匯入的自訂班級
+      Object.keys(timetableStore).forEach(k => {
+        if (!list.includes(k)) list.push(k);
+      });
+      return list;
+    }
+
+    function getAllTeachers() {
+      const set = new Set();
+      Object.values(timetableStore).forEach(cls => {
+        Object.values(cls.grid || {}).forEach(cell => {
+          const t = (cell.teacher || '').trim();
+          if (t && !['分組跑班', '全校跑班'].includes(t)) set.add(t);
+        });
+      });
+      return Array.from(set).sort();
+    }
+
+    function populateTargetSelect() {
+      const sel = document.getElementById('targetSelect');
+      const prev = sel.value;
+      sel.innerHTML = '';
+
+      if (currentViewMode === 'class') {
+        getAllClassIds().forEach(cid => {
+          const opt = document.createElement('option');
+          opt.value = cid;
+          opt.textContent = cid === '空白範本' ? '✨ 空白滿版課表' : `${cid} 班級課表`;
+          sel.appendChild(opt);
+        });
+        sel.value = prev && Array.from(sel.options).some(o => o.value === prev) ? prev : '701';
+      } else {
+        const teachers = getAllTeachers();
+        if (teachers.length === 0) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = '(尚無教師資料)';
+          sel.appendChild(opt);
         } else {
-          row.insertCell().colSpan = DAYS.length;
+          teachers.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t;
+            opt.textContent = `${t} 老師課表`;
+            sel.appendChild(opt);
+          });
         }
+      }
+      renderCurrentTarget();
+    }
+
+    function onViewModeChange() {
+      currentViewMode = document.getElementById('viewModeSelect').value;
+      populateTargetSelect();
+    }
+
+    function setTitles(text) {
+      document.getElementById('cuteTableTitle').textContent = text;
+      document.getElementById('editorialTableTitle').textContent = text;
+    }
+
+    function syncTitleEdit(sourceEl) {
+      const text = sourceEl.textContent;
+      if (sourceEl.id === 'cuteTableTitle') {
+        document.getElementById('editorialTableTitle').textContent = text;
+      } else {
+        document.getElementById('cuteTableTitle').textContent = text;
+      }
+      if (currentViewMode === 'class') {
+        const cid = document.getElementById('targetSelect').value;
+        if (!timetableStore[cid]) timetableStore[cid] = { title: text, grid: {} };
+        timetableStore[cid].title = text;
+        persistStore();
       }
     }
 
-    bellForm.addEventListener('submit', event => {
-      event.preventDefault();
-      const times = [...bellFields.rows].map(row => ({
-        start: row.querySelector('[name="start"]').value,
-        end: row.querySelector('[name="end"]').value
-      }));
-      try {
-        validateBellTimes(times);
-        localStorage.setItem(BELL_STORAGE_KEY, JSON.stringify(times));
-      } catch (error) {
-        bellStatus.textContent = error instanceof DOMException ? '瀏覽器無法儲存作息，請檢查網站儲存權限。' : error.message;
-        return;
-      }
-      schoolBells = loadSchoolBells();
-      renderWeeklyBellRows();
-      renderTimetable();
-      renderActualTimetable();
-      bellStatus.textContent = '已儲存作息，三種課表已更新。';
-    });
+    function renderCurrentTarget() {
+      const target = document.getElementById('targetSelect').value;
+      // 先清空格子
+      document.querySelectorAll('.course-cell').forEach(cell => {
+        cell.querySelector('.course-title').textContent = '';
+        cell.querySelector('.teacher-title').textContent = '';
+        cell.querySelector('.cell-tag').textContent = '';
+      });
 
-    document.getElementById('resetBellButton').onclick = () => {
-      renderBellFields(SCHOOL_BELL_DEFAULTS);
-      bellStatus.textContent = '已填回學校預設，按「儲存作息」後套用。';
-    };
+      if (currentViewMode === 'class') {
+        const data = timetableStore[target] || { title: target === '空白範本' ? '課表' : `${target} 班級課表`, grid: {} };
+        setTitles(data.title || (target === '空白範本' ? '課表' : `${target} 班級課表`));
+
+        for (let d = 1; d <= 5; d++) {
+          for (let p = 1; p <= 8; p++) {
+            const item = data.grid?.[`${d}-${p}`];
+            if (!item) continue;
+            const cell = document.querySelector(`td[data-period="${p}"][data-day-num="${d}"]`);
+            if (cell) {
+              cell.querySelector('.course-title').textContent = item.course || '';
+              cell.querySelector('.teacher-title').textContent = item.teacher || '';
+              cell.querySelector('.cell-tag').textContent = item.tag || '';
+            }
+          }
+        }
+      } else {
+        // 教師視角：從所有班級反查該教師授課節次
+        setTitles(target ? `${target} 老師課表` : '教師個人課表');
+        if (!target) return;
+
+        Object.entries(timetableStore).forEach(([cid, cls]) => {
+          if (cid === '空白範本') return;
+          Object.entries(cls.grid || {}).forEach(([key, item]) => {
+            if ((item.teacher || '').trim() === target) {
+              const [d, p] = key.split('-');
+              const cell = document.querySelector(`td[data-period="${p}"][data-day-num="${d}"]`);
+              if (cell) {
+                cell.querySelector('.course-title').textContent = item.course || '';
+                cell.querySelector('.teacher-title').textContent = cid;
+                cell.querySelector('.cell-tag').textContent = item.tag || '';
+              }
+            }
+          });
+        });
+      }
+    }
+
+    function saveCurrentGridToStore() {
+      if (currentViewMode !== 'class') return;
+      const cid = document.getElementById('targetSelect').value;
+      if (!timetableStore[cid]) timetableStore[cid] = { title: document.getElementById('cuteTableTitle').textContent, grid: {} };
+      const grid = {};
+      document.querySelectorAll('.course-cell').forEach(cell => {
+        const d = cell.dataset.dayNum;
+        const p = cell.dataset.period;
+        const course = cell.querySelector('.course-title').textContent.trim();
+        const teacher = cell.querySelector('.teacher-title').textContent.trim();
+        const tag = cell.querySelector('.cell-tag').textContent.trim();
+        if (course || teacher || tag) {
+          grid[`${d}-${p}`] = { course, teacher, tag };
+        }
+      });
+      timetableStore[cid].grid = grid;
+      persistStore();
+    }
+
+    function clearCurrentGrid() {
+      if (!confirm('確定要清空目前這張課表的全部格子嗎？')) return;
+      document.querySelectorAll('.course-cell').forEach(cell => {
+        cell.querySelector('.course-title').textContent = '';
+        cell.querySelector('.teacher-title').textContent = '';
+        cell.querySelector('.cell-tag').textContent = '';
+      });
+      saveCurrentGridToStore();
+      showToast('🧹 已清空目前課表！');
+    }
+
+    // ---------------------------------------------------------
+    // 4. 三風格切換 / 純科目 / 標記 / 字級微調
+    // ---------------------------------------------------------
+    function changeTheme(themeName, shouldSave = true) {
+      document.body.classList.remove('theme-cute', 'theme-minimal', 'theme-morandi');
+      document.body.classList.add(themeName);
+      document.getElementById('morningLabel').textContent =
+        themeName === 'theme-cute' ? '早自習 / 升旗朝會' : '導 師 時 間 ／ 升 旗 朝 會';
+      if (shouldSave) persistUiPrefs();
+    }
+
+    function toggleDisplayMode() {
+      isSubjectOnly = !isSubjectOnly;
+      const btnText = document.getElementById('modeText');
+      const btnIcon = document.getElementById('modeIcon');
+      if (isSubjectOnly) {
+        document.body.classList.add('subject-only-mode');
+        btnText.textContent = '雙行';
+        btnIcon.textContent = '📝';
+        if (currentCourseSize < 28) adjustFontSize(2);
+      } else {
+        document.body.classList.remove('subject-only-mode');
+        btnText.textContent = '純科目';
+        btnIcon.textContent = '📋';
+        if (currentCourseSize > 26) adjustFontSize(-2);
+      }
+    }
+
+    function toggleTags() {
+      showTags = !showTags;
+      document.body.classList.toggle('show-tags', showTags);
+      document.getElementById('tagToggleBtn').textContent = showTags ? '🏷️ 標記:開' : '🏷️ 標記:關';
+    }
+
+    function adjustFontSize(delta) {
+      currentCourseSize = Math.min(38, Math.max(16, currentCourseSize + delta));
+      applyFontSize();
+      persistUiPrefs();
+    }
+
+    function applyFontSize() {
+      const teacherSize = Math.max(11, Math.round(currentCourseSize * 0.58));
+      document.documentElement.style.setProperty('--course-font-size', `${currentCourseSize}px`);
+      document.documentElement.style.setProperty('--teacher-font-size', `${teacherSize}px`);
+      document.getElementById('fontSizeDisplay').textContent = `${currentCourseSize}px`;
+    }
+
+    // ---------------------------------------------------------
+    // 5. 匯入 Colab JSON / Excel 與匯出 Excel
+    // ---------------------------------------------------------
+    function triggerJsonUpload() {
+      const inp = document.getElementById('jsonInput');
+      inp.value = '';
+      inp.click();
+    }
+
+    function handleJsonUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const dataObj = parsed.data || parsed;
+          if (!dataObj || typeof dataObj !== 'object') throw new Error('JSON 格式不正確');
+          Object.assign(timetableStore, dataObj);
+          persistStore();
+          currentViewMode = 'class';
+          document.getElementById('viewModeSelect').value = 'class';
+          populateTargetSelect();
+          const firstKey = Object.keys(dataObj)[0];
+          if (firstKey) {
+            document.getElementById('targetSelect').value = firstKey;
+            renderCurrentTarget();
+          }
+          showToast(`⚡ 成功匯入 ${Object.keys(dataObj).length} 個班級排課結果！`);
+        } catch (err) {
+          alert(`匯入 JSON 失敗：${err.message}`);
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function triggerExcelUpload() {
+      const inp = document.getElementById('excelInput');
+      inp.value = '';
+      inp.click();
+    }
+
+    function handleExcelUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array', codepage: 65001 });
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+          if (!rawRows || rawRows.length < 2) throw new Error('檔案內容為空');
+
+          document.querySelectorAll('.course-cell').forEach(cell => {
+            cell.querySelector('.course-title').textContent = '';
+            cell.querySelector('.teacher-title').textContent = '';
+          });
+
+          for (let i = 1; i < rawRows.length; i++) {
+            const row = rawRows[i];
+            const m = String(row[0] || '').match(/\d+/);
+            if (!m) continue;
+            const p = parseInt(m[0], 10);
+            if (p < 1 || p > 8) continue;
+
+            DAYS.forEach((day, idx) => {
+              const txt = String(row[idx + 1] || '').trim().replace(/\u00a0/g, ' ');
+              if (!txt) return;
+              const parts = txt.split(/[\n\r]+|\s{2,}/).map(s => s.trim()).filter(Boolean);
+              const cell = document.querySelector(`td[data-period="${p}"][data-day="${day}"]`);
+              if (cell) {
+                cell.querySelector('.course-title').textContent = parts[0] || '';
+                cell.querySelector('.teacher-title').textContent = parts[1] || '';
+              }
+            });
+          }
+          saveCurrentGridToStore();
+          showToast('📊 已成功從 Excel 匯入課表並自動存檔！');
+        } catch (err) {
+          alert(`Excel 匯入失敗：${err.message}`);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function exportToExcel() {
+      const title = document.getElementById('cuteTableTitle').textContent.trim() || '課表';
+      const rows = [['節次', '星期一', '星期二', '星期三', '星期四', '星期五']];
+      for (let p = 1; p <= 8; p++) {
+        const r = [`第 ${p} 節`];
+        DAYS.forEach(day => {
+          const cell = document.querySelector(`td[data-period="${p}"][data-day="${day}"]`);
+          const sub = cell.querySelector('.course-title').textContent.trim();
+          const tea = cell.querySelector('.teacher-title').textContent.trim();
+          r.push(tea ? `${sub}\n${tea}` : sub);
+        });
+        rows.push(r);
+      }
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '課表');
+      XLSX.writeFile(wb, `${title}.xlsx`);
+      showToast('📥 已匯出 Excel 檔案！');
+    }
+
+    // ---------------------------------------------------------
+    // 6. 分頁切換 (滿版課表 / 排課條件 / 調代課看板)
+    // ---------------------------------------------------------
+    function switchMainTab(tab) {
+      const map = {
+        timetable: ['btnTabTimetable', 'sectionTimetable'],
+        config: ['btnTabConfig', 'sectionConfig'],
+        substitution: ['btnTabSub', 'sectionSubstitution']
+      };
+      Object.entries(map).forEach(([k, [btnId, secId]]) => {
+        const btn = document.getElementById(btnId);
+        const sec = document.getElementById(secId);
+        if (k === tab) {
+          sec.classList.remove('hidden');
+          btn.className = 'px-2.5 py-1 text-xs font-bold rounded-lg bg-white shadow-xs text-amber-950';
+        } else {
+          sec.classList.add('hidden');
+          btn.className = 'px-2.5 py-1 text-xs font-bold rounded-lg text-amber-800/70 hover:text-amber-950';
+        }
+      });
+      document.getElementById('timetableToolbar').classList.toggle('hidden', tab !== 'timetable');
+    }
+
+    // ---------------------------------------------------------
+    // 7. 精準排課條件設定中心 (含真正下載 JSON)
+    // ---------------------------------------------------------
+    const defaultTeacherRules = [
+      { name: '林數學', ruleType: 'unavailable', slot: '星期二 第 5~7 節 (研究所進修)' },
+      { name: '陳客語 (外聘)', ruleType: 'only', slot: '星期三 第 3 節 (唯一可到校)' }
+    ];
+
+    const defaultDomains = [
+      { domain: '國語文領域', desc: '全體國文教師共同備課', defaultSlot: '星期二 第 3~4 節' },
+      { domain: '數學領域', desc: '全體數學教師教研會', defaultSlot: '星期四 第 3~4 節' },
+      { domain: '自然科學領域', desc: '理化/生物全體教師共備', defaultSlot: '星期一 第 5~6 節' },
+      { domain: '英語文領域', desc: '含雙語外師共同參與', defaultSlot: '星期五 第 3~4 節' }
+    ];
+
+    function initConfigPanel() {
+      const tList = document.getElementById('teacherConstraintList');
+      tList.innerHTML = '';
+      defaultTeacherRules.forEach(r => addTeacherConstraintRow(r));
+
+      const dGrid = document.getElementById('domainMeetingGrid');
+      dGrid.innerHTML = '';
+      const slotOpts = ['星期一 第 3~4 節', '星期一 第 5~6 節', '星期二 第 3~4 節', '星期二 第 5~6 節', '星期三 第 1~2 節', '星期四 第 3~4 節', '星期四 第 5~6 節', '星期五 第 3~4 節', '無固定限制'];
+      defaultDomains.forEach(d => {
+        const div = document.createElement('div');
+        div.className = 'p-3 bg-white rounded-lg border border-amber-200 flex items-center justify-between gap-2';
+        div.innerHTML = `
+          <div>
+            <div class="font-bold text-amber-950">${d.domain}</div>
+            <div class="text-[11px] text-stone-500">${d.desc}</div>
+          </div>
+          <select data-domain="${d.domain}" class="domain-slot-select border border-amber-300 p-1 rounded font-bold text-amber-900 bg-white">
+            ${slotOpts.map(o => `<option ${o === d.defaultSlot ? 'selected' : ''}>${o}</option>`).join('')}
+          </select>
+        `;
+        dGrid.appendChild(div);
+      });
+    }
+
+    function addTeacherConstraintRow(preset = {}) {
+      const container = document.getElementById('teacherConstraintList');
+      const div = document.createElement('div');
+      div.className = 'teacher-rule-row flex flex-wrap items-center gap-2 p-2 bg-white rounded-lg border border-amber-200 text-xs';
+      div.innerHTML = `
+        <input type="text" value="${preset.name || ''}" placeholder="教師姓名" class="rule-name border border-stone-300 p-1 rounded font-bold w-28">
+        <select class="rule-type border border-stone-300 p-1 rounded font-bold">
+          <option value="unavailable" ${preset.ruleType !== 'only' ? 'selected' : ''}>🔒 不可排課</option>
+          <option value="only" ${preset.ruleType === 'only' ? 'selected' : ''}>📌 限定只能排</option>
+        </select>
+        <input type="text" value="${preset.slot || ''}" placeholder="如：星期二 第 5~7 節" class="rule-slot border border-stone-300 p-1 rounded flex-1 min-w-[160px]">
+        <button onclick="this.parentElement.remove()" class="text-rose-500 hover:text-rose-700 font-bold px-1.5">✕</button>
+      `;
+      container.appendChild(div);
+    }
+
+    function downloadScheduleConfig() {
+      const teacherRules = Array.from(document.querySelectorAll('.teacher-rule-row')).map(row => ({
+        teacher: row.querySelector('.rule-name').value.trim(),
+        type: row.querySelector('.rule-type').value,
+        slot: row.querySelector('.rule-slot').value.trim()
+      })).filter(r => r.teacher);
+
+      const domainMeetings = Array.from(document.querySelectorAll('.domain-slot-select')).map(sel => ({
+        domain: sel.dataset.domain,
+        slot: sel.value
+      }));
+
+      const parseGroups = (id) => document.getElementById(id).value.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+        const [subject, clsStr] = l.split(':');
+        return { subject: (subject || '').trim(), classes: (clsStr || '').split(',').map(s => s.trim()).filter(Boolean) };
+      });
+
+      const payload = {
+        teacher_rules: teacherRules,
+        domain_meetings: domainMeetings,
+        sync_groups: parseGroups('syncGroupsInput'),
+        wed_groups: parseGroups('wedGroupsInput')
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'schedule_config.json';
+      a.click();
+      showToast('💾 已下載 schedule_config.json，可直接上傳至 Colab！');
+    }
+
+    // ---------------------------------------------------------
+    // 8. 今日調代課看板 (私 LINE 複製 + 寄信)
+    // ---------------------------------------------------------
+    function renderSubstitutions() {
+      const container = document.getElementById('subListContainer');
+      container.innerHTML = '';
+      substitutions.forEach((s, idx) => {
+        const isSwap = s.type === '教師互調';
+        const div = document.createElement('div');
+        div.className = `p-4 rounded-xl border-2 flex flex-wrap items-center justify-between gap-3 ${isSwap ? 'border-blue-200 bg-blue-50/60' : 'border-amber-200 bg-amber-50/60'}`;
+        div.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="px-2.5 py-1 rounded-md text-xs font-bold ${isSwap ? 'bg-blue-200 text-blue-900' : 'bg-amber-200 text-amber-900'}">${s.type}</span>
+            <div>
+              <div class="font-bold text-stone-900 text-sm">
+                ${s.classId} ${s.period}【${s.subject}】 ➜ ${isSwap ? '互調教師' : '代課教師'}：<span class="text-indigo-700 font-black underline">${s.coverTeacher} 老師</span>
+              </div>
+              <div class="text-xs text-stone-500 mt-0.5">原授課教師：${s.origTeacher} 老師（${s.reason || '無備註'}）</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="triggerDirectEmail(${idx})" class="text-xs px-2.5 py-1 rounded-lg bg-white border border-stone-300 font-bold hover:bg-stone-50 text-indigo-700">✉️ 寄信</button>
+            <button onclick="copyPrivateLineMsg(${idx})" class="text-xs px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">📋 複製私LINE</button>
+            <button onclick="deleteSub(${idx})" class="text-xs px-2 py-1 rounded-lg text-rose-500 hover:bg-rose-50 font-bold" title="刪除此筆">✕</button>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function toggleNewSubForm() {
+      document.getElementById('newSubForm').classList.toggle('hidden');
+    }
+
+    function addSubstitutionItem() {
+      const item = {
+        type: document.getElementById('subType').value,
+        classId: document.getElementById('subClass').value.trim() || '701',
+        period: document.getElementById('subPeriod').value.trim() || '第1節',
+        subject: document.getElementById('subSubject').value.trim() || '國文',
+        origTeacher: document.getElementById('subOrigTeacher').value.trim() || '王老師',
+        coverTeacher: document.getElementById('subCoverTeacher').value.trim() || '李老師',
+        reason: document.getElementById('subReason').value.trim()
+      };
+      substitutions.unshift(item);
+      localStorage.setItem(STORAGE_KEY_SUBS, JSON.stringify(substitutions));
+      renderSubstitutions();
+      toggleNewSubForm();
+      showToast('✅ 已新增調代課項目！');
+    }
+
+    function deleteSub(idx) {
+      substitutions.splice(idx, 1);
+      localStorage.setItem(STORAGE_KEY_SUBS, JSON.stringify(substitutions));
+      renderSubstitutions();
+    }
+
+    function copyPrivateLineMsg(idx) {
+      const s = substitutions[idx];
+      const text = `${s.coverTeacher}老師您好～不好意思打擾您！想跟您拜託一件事，因${s.origTeacher}老師${s.reason || '請假'}，教學組有為您排定一節 ${s.classId} ${s.subject}（${s.period}）的${s.type === '教師互調' ? '調課' : '代課'}。相關憑單與鐘點都已為您登記妥當，真的非常謝謝老師的熱心幫忙，辛苦您了！🙏`;
+      navigator.clipboard.writeText(text).then(() => {
+        showToast(`📋 已複製給 ${s.coverTeacher} 老師的親切私 LINE 話語！`);
+      });
+    }
+
+    function triggerDirectEmail(idx) {
+      const s = substitutions[idx];
+      const subject = encodeURIComponent(`【教務處課務通知】${s.coverTeacher}老師您好，${s.classId} ${s.subject} 調代課提醒`);
+      const body = encodeURIComponent(`敬愛的 ${s.coverTeacher} 老師您好：\n\n感謝您的熱心協助！提醒您有以下調代課課務：\n• 班級：${s.classId}\n• 科目：${s.subject}\n• 節次：${s.period}\n• 原授課教師：${s.origTeacher} 老師（${s.reason || s.type}）\n\n代課鐘點與憑單已為您登記妥當，再次感謝您的幫忙！\n\n教務處教學組 敬上`);
+      window.location.href = `mailto:?subject=${subject}&body=${body}`;
+    }
 
     function sendTimetableEmail() {
-      const classId = document.getElementById('targetSelect').value;
-      if (!timetable || !Object.hasOwn(timetable.data, classId)) return;
-      const subject = encodeURIComponent('【教務處課務】' + timetable.semester + ' ' + classId + ' 班課表');
-      const body = encodeURIComponent('敬愛的同仁您好：\n\n請查閱 ' + timetable.semester + ' ' + classId +
-        ' 班課表。若隨信提供課表，請先附上對應檔案。\n\n教務處教學組 敬上');
-      window.location.href = 'mailto:?subject=' + subject + '&body=' + body;
+      const title = document.getElementById('cuteTableTitle').textContent.trim();
+      const subject = encodeURIComponent(`【教務處課務】${title} 發布通知`);
+      const body = encodeURIComponent(`敬愛的同仁您好：\n\n檢送最新「${title}」，請查收。\n若對課務有任何疑問，歡迎隨時與教學組聯繫，感謝您的辛勞！\n\n教務處教學組 敬上`);
+      window.location.href = `mailto:?subject=${subject}&body=${body}`;
     }
 
-    try {
-      const draft = localStorage.getItem(SETTINGS_KEY);
-      if (draft) applySettings(JSON.parse(draft));
-    } catch {
-      configStatus.textContent = '無法讀取本機草稿。可重新載入先前匯出的設定檔。';
+    function showToast(msg) {
+      const el = document.getElementById('toastModal');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
     }
-    renderBellFields(schoolBells);
-    renderWeeklyBellRows();
-    renderTimetable();
+
+    // Enter 鍵從科目跳到老師欄 (還原原版流暢打字體驗)
+    document.addEventListener('keydown', (e) => {
+      if (!isSubjectOnly && e.target.classList.contains('course-title') && e.key === 'Enter') {
+        e.preventDefault();
+        const tea = e.target.parentElement.querySelector('.teacher-title');
+        if (tea) tea.focus();
+      }
+    });
+
+    // 啟動初始化
+    buildTableRows();
+    loadAllData();
+    populateTargetSelect();
+    initConfigPanel();
+    renderSubstitutions();
   </script>
 </body>
 </html>
