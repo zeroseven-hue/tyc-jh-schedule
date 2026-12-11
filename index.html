@@ -9,7 +9,7 @@
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&family=Noto+Sans+TC:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 
   <style>
     :root {
@@ -18,7 +18,24 @@
       --bg-pattern: radial-gradient(#F3E1D5 1.5px, transparent 1.5px);
       --container-bg: #FFFFFF;
       --border-color: #8C5324;
-      --header-bg: #FFEAD8;
+      --header-bg: #FFE5D9;
+      --header-mon: #FFCAD4;
+      --header-tue: #FFF1C5;
+      --header-wed: #D8F3DC;
+      --header-thu: #D0F4DE;
+      --header-fri: #E8DFF5;
+      --period-bg: #FFF9EC;
+      --period-tag-bg: #FDE2B8;
+      --period-tag-text: #7A3E00;
+      --period-tag-radius: 999px;
+      --morning-bg: #FFF9E6;
+      --lunch-bg: #EBF5FF;
+      --course-color: #3E2723;
+      --course-spacing: 0.03em;
+      --teacher-size: 15px;
+      --teacher-weight: 700;
+      --table-frame-radius: 18px;
+      --table-frame-width: 3px;
       --bell-time-color: #556578;
       --header-text: #8C5324;
       --cell-bg: #FFFFFF;
@@ -30,37 +47,62 @@
     }
 
     body.theme-minimal {
-      --font-family: 'Noto Sans TC', sans-serif;
-      --bg-color: #F8F9FA;
+      --font-family: 'Plus Jakarta Sans', 'Noto Sans TC', sans-serif;
+      --bg-color: #F8FAFC;
       --bg-pattern: none;
       --container-bg: #FFFFFF;
-      --border-color: #2D3748;
-      --header-bg: #EDF2F7;
-      --bell-time-color: #4A5568;
-      --header-text: #1A202C;
+      --border-color: #000000;
+      --header-bg: #FFFFFF;
+      --header-text: #000000;
+      --bell-time-color: #475569;
       --cell-bg: #FFFFFF;
-      --cell-hover: #F7FAFC;
-      --text-main: #1A202C;
-      --text-sub: #4A5568;
-      --accent-btn: #4A5568;
-      --tag-bg: #E2E8F0;
+      --cell-hover: #F8FAFC;
+      --text-main: #000000;
+      --text-sub: #374151;
+      --period-bg: #FFFFFF;
+      --period-tag-bg: #FFFFFF;
+      --period-tag-text: #000000;
+      --period-tag-radius: 2px;
+      --morning-bg: #FFFFFF;
+      --lunch-bg: #FFFFFF;
+      --course-color: #000000;
+      --course-spacing: 0.04em;
+      --teacher-size: 14px;
+      --teacher-weight: 600;
+      --table-frame-radius: 6px;
+      --table-frame-width: 2.5px;
+      --tag-bg: #F1F5F9;
     }
 
     body.theme-morandi {
-      --font-family: 'Noto Sans TC', sans-serif;
-      --bg-color: #ECEAE4;
-      --bg-pattern: radial-gradient(#D5D2C9 1.5px, transparent 1.5px);
-      --container-bg: #F9F8F6;
-      --border-color: #6C7A89;
-      --header-bg: #D8DFE2;
-      --bell-time-color: #4B616E;
-      --header-text: #34495E;
-      --cell-bg: #F9F8F6;
-      --cell-hover: #EFF2F3;
-      --text-main: #2C3E50;
-      --text-sub: #7F8C8D;
-      --accent-btn: #7B8D8E;
-      --tag-bg: #E3E7E8;
+      --bg-color: #FAF7F2;
+      --bg-pattern: radial-gradient(#E8DFD5 1.5px, transparent 1.5px);
+      --container-bg: #FFFFFF;
+      --border-color: #4A3B32;
+      --header-bg: #EFE8E1;
+      --header-mon: #FDE8E6;
+      --header-tue: #F5ECE3;
+      --header-wed: #E3EAF3;
+      --header-thu: #E2EDE8;
+      --header-fri: #EDE7F3;
+      --header-text: #3B2C24;
+      --bell-time-color: #7A675B;
+      --cell-bg: #FFFFFF;
+      --cell-hover: #FFFDF9;
+      --text-main: #382A22;
+      --text-sub: #6E5A4E;
+      --period-bg: #FAF7F2;
+      --period-tag-bg: #E8DDD1;
+      --period-tag-text: #4A3B32;
+      --period-tag-radius: 4px;
+      --morning-bg: #FDF8F3;
+      --lunch-bg: #F0F4F8;
+      --course-color: #2E231C;
+      --course-spacing: 0.02em;
+      --teacher-size: 14px;
+      --table-frame-radius: 16px;
+      --table-frame-width: 2.5px;
+      --tag-bg: #E8DDD1;
     }
 
     body {
@@ -82,7 +124,8 @@
     }
 
     .timetable-card {
-      border-width: 1px;
+      border-width: var(--table-frame-width);
+      border-radius: var(--table-frame-radius);
       box-shadow: none;
     }
 
@@ -96,7 +139,7 @@
     .timetable-table { table-layout: fixed; }
 
     :is(.timetable-table, .actual-timetable) :is(th, td) {
-      border: 1px solid var(--border-color);
+      border: 2px solid var(--border-color);
       vertical-align: middle;
       background-color: var(--cell-bg);
     }
@@ -106,6 +149,25 @@
       color: var(--header-text);
       font-weight: 700;
     }
+
+    .theme-morandi :is(.timetable-table, .actual-timetable) :is(th, td) { border-width: 1.8px; }
+    .timetable-table thead th { height: 42px; }
+    body:not(.theme-minimal) .timetable-table thead th:nth-child(2) { background: var(--header-mon); }
+    body:not(.theme-minimal) .timetable-table thead th:nth-child(3) { background: var(--header-tue); }
+    body:not(.theme-minimal) .timetable-table thead th:nth-child(4) { background: var(--header-wed); }
+    body:not(.theme-minimal) .timetable-table thead th:nth-child(5) { background: var(--header-thu); }
+    body:not(.theme-minimal) .timetable-table thead th:nth-child(6) { background: var(--header-fri); }
+    :is(.timetable-table, .actual-timetable) .period-row th { background: var(--period-bg); }
+    :is(.timetable-table, .actual-timetable) .morning-row > :is(th, td) { background: var(--morning-bg); }
+    :is(.timetable-table, .actual-timetable) .lunch-row > :is(th, td) { background: var(--lunch-bg); }
+    .period-label {
+      display: inline-block;
+      padding: 0 0.4em;
+      color: var(--period-tag-text);
+      background: var(--period-tag-bg);
+      border-radius: var(--period-tag-radius);
+    }
+    .theme-minimal .period-label { border: 1px solid #000; }
 
     .timetable-table :is(th, td) {
       text-align: center;
@@ -126,17 +188,21 @@
       display: block;
       white-space: nowrap;
       color: var(--bell-time-color);
+      font-family: ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
     }
 
     .course-badge {
-      font-weight: 800;
-      font-size: 18px;
-      color: var(--text-main);
+      font-weight: 900;
+      font-size: clamp(16px, 2.25vw, 26px);
+      letter-spacing: var(--course-spacing);
+      color: var(--course-color);
       line-height: 1.2;
     }
 
     .teacher-badge {
-      font-size: 13px;
+      font-size: var(--teacher-size);
+      font-weight: var(--teacher-weight);
       color: var(--text-sub);
       margin-top: 2px;
     }
@@ -167,6 +233,8 @@
       .timetable-table .special-row > th,
       .timetable-table .special-row > td { height: auto; padding: 1px 2px; }
       .bell-time { font-size: 7.5pt; line-height: 1.1; }
+      .course-badge { font-size: 16pt; }
+      .teacher-badge { font-size: 9pt; }
       .timetable-table tr { break-inside: avoid; }
     }
   </style>
@@ -1368,7 +1436,7 @@
       const day = view.slots[0].split('-')[0];
       for (const bell of visibleBells()) {
         const row = actualGrid.insertRow();
-        row.className = 'border-b';
+        row.className = bellRowClass(bell);
         bellHeading(row, bell, 'p-2');
         const content = row.insertCell();
         content.className = 'p-2';
@@ -1483,11 +1551,18 @@
         });
     }
 
+    function bellRowClass(bell) {
+      if (bell.period) return 'period-row';
+      if (bell.kind === 'morning' || bell.kind === 'lunch') return 'special-row ' + bell.kind + '-row';
+      return 'special-row';
+    }
+
     function bellHeading(row, bell, className) {
       const heading = document.createElement('th');
       heading.scope = 'row';
       heading.className = className;
-      heading.append(document.createTextNode(bell.label));
+      if (bell.period || bell.kind === 'display') addCellContent(heading, bell.label, 'period-label');
+      else heading.append(document.createTextNode(bell.label));
       addCellContent(heading, bell.start + '–' + bell.end, 'bell-time text-xs font-normal');
       row.append(heading);
     }
@@ -1497,13 +1572,13 @@
       grid.replaceChildren();
       for (const bell of visibleBells()) {
         const row = grid.insertRow();
+        row.className = bellRowClass(bell);
         bellHeading(row, bell, 'font-bold text-sm');
         if (bell.period) {
           for (let day = 1; day <= DAYS.length; day++) {
             row.insertCell().id = 'cell-' + day + '-' + bell.period;
           }
         } else {
-          row.className = 'special-row';
           row.insertCell().colSpan = DAYS.length;
         }
       }
