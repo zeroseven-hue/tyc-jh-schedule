@@ -19,6 +19,7 @@
       --container-bg: #FFFFFF;
       --border-color: #8C5324;
       --header-bg: #FFEAD8;
+      --bell-time-color: #556578;
       --header-text: #8C5324;
       --cell-bg: #FFFFFF;
       --cell-hover: #FFFDF8;
@@ -35,6 +36,7 @@
       --container-bg: #FFFFFF;
       --border-color: #2D3748;
       --header-bg: #EDF2F7;
+      --bell-time-color: #4A5568;
       --header-text: #1A202C;
       --cell-bg: #FFFFFF;
       --cell-hover: #F7FAFC;
@@ -51,6 +53,7 @@
       --container-bg: #F9F8F6;
       --border-color: #6C7A89;
       --header-bg: #D8DFE2;
+      --bell-time-color: #4B616E;
       --header-text: #34495E;
       --cell-bg: #F9F8F6;
       --cell-hover: #EFF2F3;
@@ -78,43 +81,51 @@
       box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
     }
 
-    .timetable-table {
+    .timetable-card {
+      border-width: 1px;
+      box-shadow: none;
+    }
+
+    .timetable-table,
+    .actual-timetable {
       width: 100%;
-      border-collapse: collapse !important;
-      table-layout: fixed;
+      border-collapse: collapse;
+      background: var(--cell-bg);
     }
 
-    .timetable-table th,
-    .timetable-table td {
-      border: 2px solid var(--border-color) !important;
-      text-align: center;
+    .timetable-table { table-layout: fixed; }
+
+    :is(.timetable-table, .actual-timetable) :is(th, td) {
+      border: 1px solid var(--border-color);
       vertical-align: middle;
-      padding: 4px;
+      background-color: var(--cell-bg);
     }
 
-    .timetable-table th {
+    :is(.timetable-table, .actual-timetable) thead th {
       background-color: var(--header-bg);
       color: var(--header-text);
       font-weight: 700;
-      font-size: 15px;
     }
 
-    .timetable-table td {
-      background-color: var(--cell-bg);
-      height: 64px;
-      transition: background-color 0.15s;
+    .timetable-table :is(th, td) {
+      text-align: center;
+      padding: 4px;
     }
 
-    .timetable-table td:hover {
-      background-color: var(--cell-hover);
-    }
+    .timetable-table td { height: 64px; }
+    .timetable-table tbody td:hover { background-color: var(--cell-hover); }
 
-    .special-row {
-      height: 32px !important;
+    .timetable-table .special-row > :is(th, td) {
+      height: 32px;
       font-size: 13px;
       font-weight: 600;
       color: var(--text-sub);
-      background-color: var(--tag-bg) !important;
+    }
+
+    .bell-time {
+      display: block;
+      white-space: nowrap;
+      color: var(--bell-time-color);
     }
 
     .course-badge {
@@ -142,10 +153,21 @@
     }
 
     @media print {
-      body { background: none !important; padding: 0 !important; }
+      @page { size: A4 portrait; margin: 8mm; }
+      body { background: none !important; padding: 0 !important; min-height: 0; }
       .no-print { display: none !important; }
-      .main-card { border: 2px solid #000 !important; box-shadow: none !important; border-radius: 0 !important; }
-      .timetable-table th, .timetable-table td { border: 1.5px solid #000 !important; }
+      .main-card { box-shadow: none; border-radius: 0; padding: 3mm; }
+      :is(.timetable-table, .actual-timetable) {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      :is(.timetable-table, .actual-timetable) :is(th, td) { border-width: 2px; }
+      .timetable-table tbody th { font-size: 9pt; line-height: 1.15; }
+      .timetable-table tbody td { height: 14mm; }
+      .timetable-table .special-row > th,
+      .timetable-table .special-row > td { height: auto; padding: 1px 2px; }
+      .bell-time { font-size: 7.5pt; line-height: 1.1; }
+      .timetable-table tr { break-inside: avoid; }
     }
   </style>
 </head>
@@ -163,8 +185,8 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <!-- 頁籤切換：課表檢視 / 今日調代課 / 排課條件設定 -->
-        <div class="inline-flex rounded-xl p-1 bg-gray-100 border border-gray-300">
+        <!-- 頁籤切換 -->
+        <div class="flex flex-wrap rounded-xl p-1 bg-gray-100 border border-gray-300">
           <button id="btnTabTimetable" onclick="switchMainTab('timetable')" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-white shadow-sm text-gray-800">
             📅 班級/教師課表
           </button>
@@ -173,6 +195,9 @@
           </button>
           <button id="btnTabSub" onclick="switchMainTab('substitution')" class="px-3 py-1.5 text-xs font-bold rounded-lg text-gray-600 hover:text-gray-900">
             🔔 學期中調代課
+          </button>
+          <button id="btnTabBells" onclick="switchMainTab('bells')" class="px-3 py-1.5 text-xs font-bold rounded-lg text-gray-600 hover:text-gray-900">
+            學校作息設定
           </button>
         </div>
 
@@ -222,7 +247,7 @@
         </div>
       </div>
 
-      <p id="resultStatus" role="status" class="text-sm">請匯入 Colab 產出的課表 JSON。</p>
+      <p id="resultStatus" role="status" class="text-sm no-print">請匯入 Colab 產出的課表 JSON。</p>
       <div id="timetableTools" class="hidden grid gap-3 lg:grid-cols-2 no-print">
         <section class="main-card p-4 space-y-2" aria-labelledby="availabilityTitle">
           <h3 id="availabilityTitle" class="font-bold">查詢空堂與禁排</h3>
@@ -244,7 +269,7 @@
         </section>
       </div>
       <!-- 課表本體卡片 -->
-      <div class="main-card p-6">
+      <div class="main-card timetable-card p-6">
         <div class="text-center mb-4">
           <h2 id="timetableTitle" class="text-2xl font-black tracking-wide">班級課表</h2>
           <p id="timetableSubtitle" class="text-xs text-[var(--text-sub)] mt-1"></p>
@@ -253,7 +278,7 @@
         <table class="timetable-table">
           <thead>
             <tr>
-              <th style="width: 12%;">節次</th>
+              <th style="width: 12%;">節次／時間</th>
               <th style="width: 17.6%;">星期一</th>
               <th style="width: 17.6%;">星期二</th>
               <th style="width: 17.6%;">星期三</th>
@@ -261,44 +286,7 @@
               <th style="width: 17.6%;">星期五</th>
             </tr>
           </thead>
-          <tbody>
-            <tr class="special-row">
-              <td>早修 (07:50-08:20)</td>
-              <td colspan="5">晨讀 / 導師時間 / 升旗</td>
-            </tr>
-            <tr>
-              <td class="font-bold text-sm">第 1 節<br><span class="text-[11px] font-normal text-gray-500">08:25-09:10</span></td>
-              <td id="cell-1-1"></td><td id="cell-2-1"></td><td id="cell-3-1"></td><td id="cell-4-1"></td><td id="cell-5-1"></td>
-            </tr>
-            <tr>
-              <td class="font-bold text-sm">第 2 節<br><span class="text-[11px] font-normal text-gray-500">09:20-10:05</span></td>
-              <td id="cell-1-2"></td><td id="cell-2-2"></td><td id="cell-3-2"></td><td id="cell-4-2"></td><td id="cell-5-2"></td>
-            </tr>
-            <tr>
-              <td class="font-bold text-sm">第 3 節<br><span class="text-[11px] font-normal text-gray-500">10:15-11:00</span></td>
-              <td id="cell-1-3"></td><td id="cell-2-3"></td><td id="cell-3-3"></td><td id="cell-4-3"></td><td id="cell-5-3"></td>
-            </tr>
-            <tr>
-              <td class="font-bold text-sm">第 4 節<br><span class="text-[11px] font-normal text-gray-500">11:10-11:55</span></td>
-              <td id="cell-1-4"></td><td id="cell-2-4"></td><td id="cell-3-4"></td><td id="cell-4-4"></td><td id="cell-5-4"></td>
-            </tr>
-            <tr class="special-row">
-              <td>午休 (12:00-13:05)</td>
-              <td colspan="5">午餐 / 靜息午休</td>
-            </tr>
-            <tr>
-              <td class="font-bold text-sm">第 5 節<br><span class="text-[11px] font-normal text-gray-500">13:15-14:00</span></td>
-              <td id="cell-1-5"></td><td id="cell-2-5"></td><td id="cell-3-5"></td><td id="cell-4-5"></td><td id="cell-5-5"></td>
-            </tr>
-            <tr>
-              <td class="font-bold text-sm">第 6 節<br><span class="text-[11px] font-normal text-gray-500">14:10-14:55</span></td>
-              <td id="cell-1-6"></td><td id="cell-2-6"></td><td id="cell-3-6"></td><td id="cell-4-6"></td><td id="cell-5-6"></td>
-            </tr>
-            <tr>
-              <td class="font-bold text-sm">第 7 節<br><span class="text-[11px] font-normal text-gray-500">15:05-15:50</span></td>
-              <td id="cell-1-7"></td><td id="cell-2-7"></td><td id="cell-3-7"></td><td id="cell-4-7"></td><td id="cell-5-7"></td>
-            </tr>
-          </tbody>
+          <tbody id="weeklyGrid"></tbody>
         </table>
 
         <div class="mt-4 flex flex-wrap justify-between items-center text-xs text-[var(--text-sub)]">
@@ -361,7 +349,7 @@
         <div id="subChoices" class="space-y-3"></div>
         <button id="subApprove" disabled onclick="approveSubstitutions()" class="bg-emerald-700 text-white rounded px-4 py-2 disabled:opacity-40">核准選取的代課</button>
       </div>
-      <div class="main-card p-4 sm:p-6 space-y-3">
+      <div class="main-card timetable-card p-4 sm:p-6 space-y-3">
         <h3 id="actualTitle" class="text-xl font-bold">指定日期實際課表</h3>
         <div class="flex flex-wrap gap-3">
           <label class="text-sm">實際課表檢視
@@ -373,13 +361,31 @@
             <select id="actualTarget" onchange="renderActualTimetable()" class="border rounded p-1.5"></select>
           </label>
         </div>
-        <table class="w-full text-left">
-          <thead><tr class="border-b"><th class="p-2" scope="col">節次</th><th class="p-2" scope="col">實際授課</th></tr></thead>
+        <table class="actual-timetable text-left">
+          <thead><tr><th class="p-2" scope="col">節次／時間</th><th class="p-2" scope="col">實際授課</th></tr></thead>
           <tbody id="actualGrid"></tbody>
         </table>
       </div>
     </section>
 
+    <section id="sectionBells" class="hidden">
+      <form id="bellForm" class="main-card max-w-3xl p-4 sm:p-6 space-y-4">
+        <h2 class="text-2xl font-bold">學校作息設定</h2>
+        <p class="text-sm">儲存後，本瀏覽器的班級、教師及實際課表會使用這份作息。下課與休息時間僅在此設定，第 8 節只顯示時間。</p>
+        <table class="w-full text-left">
+          <thead>
+            <tr class="border-b"><th scope="col" class="p-2">作息</th>
+              <th scope="col" class="p-2">開始</th><th scope="col" class="p-2">結束</th></tr>
+          </thead>
+          <tbody id="bellFields"></tbody>
+        </table>
+        <div class="flex flex-wrap gap-2">
+          <button type="submit" class="bg-emerald-700 text-white rounded px-4 py-2">儲存作息</button>
+          <button type="button" id="resetBellButton" class="border rounded px-4 py-2">填回學校預設</button>
+        </div>
+        <p id="bellStatus" role="status" class="text-sm"></p>
+      </form>
+    </section>
   </main>
 
   <script>
@@ -760,16 +766,18 @@
       const btnTime = document.getElementById('btnTabTimetable');
       const btnConfig = document.getElementById('btnTabConfig');
       const btnSub = document.getElementById('btnTabSub');
+      const btnBells = document.getElementById('btnTabBells');
 
       const secTime = document.getElementById('sectionTimetable');
       const secConfig = document.getElementById('sectionConfig');
       const secSub = document.getElementById('sectionSubstitution');
+      const secBells = document.getElementById('sectionBells');
 
       // 重設所有按鈕樣式
-      [btnTime, btnConfig, btnSub].forEach(b => {
+      [btnTime, btnConfig, btnSub, btnBells].forEach(b => {
         b.className = "px-3 py-1.5 text-xs font-bold rounded-lg text-gray-600 hover:text-gray-900";
       });
-      [secTime, secConfig, secSub].forEach(s => s.classList.add('hidden'));
+      [secTime, secConfig, secSub, secBells].forEach(s => s.classList.add('hidden'));
 
       if (tab === 'timetable') {
         secTime.classList.remove('hidden');
@@ -777,6 +785,9 @@
       } else if (tab === 'config') {
         secConfig.classList.remove('hidden');
         btnConfig.className = "px-3 py-1.5 text-xs font-bold rounded-lg bg-white shadow-sm text-gray-800";
+      } else if (tab === 'bells') {
+        secBells.classList.remove('hidden');
+        btnBells.className = "px-3 py-1.5 text-xs font-bold rounded-lg bg-white shadow-sm text-gray-800";
       } else {
         secSub.classList.remove('hidden');
         if (activeDay?.schedule !== timetable) loadSubstitutionDay();
@@ -1354,21 +1365,20 @@
       const classes = view.record.data;
       const teacherView = actualMode.value === 'teacher';
       const lessons = dayLessons(classes);
-      for (const slot of view.slots) {
+      const day = view.slots[0].split('-')[0];
+      for (const bell of visibleBells()) {
         const row = actualGrid.insertRow();
-        row.dataset.slot = slot;
         row.className = 'border-b';
-        const heading = document.createElement('th');
-        heading.scope = 'row';
-        heading.className = 'p-2';
-        heading.textContent = slotLabel(slot);
-        row.append(heading);
+        bellHeading(row, bell, 'p-2');
+        const content = row.insertCell();
+        content.className = 'p-2';
+        if (!bell.period) continue;
+        const slot = day + '-' + bell.period;
+        row.dataset.slot = slot;
         const matches = lessons.filter(entry => entry.slot === slot &&
           (teacherView
             ? (entry.lesson.teacher_id === target || entry.lesson.substitution?.originalId === target)
             : entry.classId === target));
-        const content = row.insertCell();
-        content.className = 'p-2';
         content.textContent = matches.length ? matches.map(({classId, lesson}) => {
           const sub = lesson.substitution;
           if (!sub) return classId + ' 班 ' + lesson.course + ' ／ ' + lesson.teacher;
@@ -1378,6 +1388,151 @@
         }).join('、') : '空堂';
       }
     }
+
+    const SCHOOL_BELL_DEFAULTS = [
+      ['導師時間／升旗朝會', '07:45', '08:10', null, 'morning'],
+      ['休息時間', '08:10', '08:15'],
+      ['第 1 節', '08:15', '09:00', 1],
+      ['第 1 節下課', '09:00', '09:10'],
+      ['第 2 節', '09:10', '09:55', 2],
+      ['第 2 節下課', '09:55', '10:10'],
+      ['第 3 節', '10:10', '10:55', 3],
+      ['第 3 節下課', '10:55', '11:05'],
+      ['第 4 節', '11:05', '11:50', 4],
+      ['午餐', '11:50', '12:25', null, 'lunch'],
+      ['午休', '12:25', '12:55', null, 'nap'],
+      ['休息時間', '12:55', '13:00'],
+      ['第 5 節', '13:00', '13:45', 5],
+      ['第 5 節下課', '13:45', '13:55'],
+      ['第 6 節', '13:55', '14:40', 6],
+      ['第 6 節下課／環境整理', '14:40', '14:55'],
+      ['第 7 節', '14:55', '15:40', 7],
+      ['第 7 節下課', '15:40', '15:45'],
+      ['第 8 節', '15:45', '16:30', null, 'display']
+    ].map(([label, start, end, period, kind]) => ({label, start, end, period, kind}));
+    const BELL_STORAGE_KEY = 'tyc-schedule.school-bells.v1';
+    const bellForm = document.getElementById('bellForm');
+    const bellFields = document.getElementById('bellFields');
+    const bellStatus = document.getElementById('bellStatus');
+
+    function validateBellTimes(times) {
+      if (!Array.isArray(times) || times.length !== SCHOOL_BELL_DEFAULTS.length) {
+        throw new Error('作息資料不完整。');
+      }
+      const clock = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+      times.forEach((entry, index) => {
+        const label = SCHOOL_BELL_DEFAULTS[index].label;
+        if (!entry || typeof entry.start !== 'string' || typeof entry.end !== 'string' ||
+            !clock.test(entry.start) || !clock.test(entry.end) || entry.end <= entry.start) {
+          throw new Error(label + '的結束時間須晚於開始時間。');
+        }
+        if (index && entry.start < times[index - 1].end) {
+          const previous = SCHOOL_BELL_DEFAULTS[index - 1].label;
+          throw new Error(label + '與前一項「' + previous + '」時間重疊。');
+        }
+      });
+    }
+
+    function loadSchoolBells() {
+      try {
+        const saved = localStorage.getItem(BELL_STORAGE_KEY);
+        if (saved) {
+          const times = JSON.parse(saved);
+          validateBellTimes(times);
+          return SCHOOL_BELL_DEFAULTS.map((row, index) => ({...row, start: times[index].start, end: times[index].end}));
+        }
+      } catch {
+        bellStatus.textContent = '無法讀取儲存的作息，已顯示學校預設時間。';
+      }
+      return SCHOOL_BELL_DEFAULTS;
+    }
+
+    let schoolBells = loadSchoolBells();
+
+    function renderBellFields(rows) {
+      bellFields.replaceChildren();
+      for (const {label, start, end} of rows) {
+        const row = bellFields.insertRow();
+        row.className = 'border-b';
+        const heading = document.createElement('th');
+        heading.scope = 'row';
+        heading.className = 'p-2 text-sm';
+        heading.textContent = label;
+        row.append(heading);
+        for (const [type, time, name] of [['start', start, '開始時間'], ['end', end, '結束時間']]) {
+          const field = document.createElement('input');
+          field.type = 'time';
+          field.required = true;
+          field.value = time;
+          field.name = type;
+          field.className = 'border rounded p-1 text-sm max-w-full';
+          field.setAttribute('aria-label', label + ' ' + name);
+          row.insertCell().append(field);
+        }
+      }
+    }
+
+    function visibleBells() {
+      const nap = schoolBells.find(bell => bell.kind === 'nap');
+      return schoolBells
+        .filter(bell => bell.period || ['morning', 'lunch', 'display'].includes(bell.kind))
+        .map(bell => {
+          if (bell.kind === 'morning') return {...bell, label: '早修'};
+          if (bell.kind === 'lunch') return {...bell, label: '午休', end: nap.end};
+          return bell;
+        });
+    }
+
+    function bellHeading(row, bell, className) {
+      const heading = document.createElement('th');
+      heading.scope = 'row';
+      heading.className = className;
+      heading.append(document.createTextNode(bell.label));
+      addCellContent(heading, bell.start + '–' + bell.end, 'bell-time text-xs font-normal');
+      row.append(heading);
+    }
+
+    function renderWeeklyBellRows() {
+      const grid = document.getElementById('weeklyGrid');
+      grid.replaceChildren();
+      for (const bell of visibleBells()) {
+        const row = grid.insertRow();
+        bellHeading(row, bell, 'font-bold text-sm');
+        if (bell.period) {
+          for (let day = 1; day <= DAYS.length; day++) {
+            row.insertCell().id = 'cell-' + day + '-' + bell.period;
+          }
+        } else {
+          row.className = 'special-row';
+          row.insertCell().colSpan = DAYS.length;
+        }
+      }
+    }
+
+    bellForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const times = [...bellFields.rows].map(row => ({
+        start: row.querySelector('[name="start"]').value,
+        end: row.querySelector('[name="end"]').value
+      }));
+      try {
+        validateBellTimes(times);
+        localStorage.setItem(BELL_STORAGE_KEY, JSON.stringify(times));
+      } catch (error) {
+        bellStatus.textContent = error instanceof DOMException ? '瀏覽器無法儲存作息，請檢查網站儲存權限。' : error.message;
+        return;
+      }
+      schoolBells = loadSchoolBells();
+      renderWeeklyBellRows();
+      renderTimetable();
+      renderActualTimetable();
+      bellStatus.textContent = '已儲存作息，三種課表已更新。';
+    });
+
+    document.getElementById('resetBellButton').onclick = () => {
+      renderBellFields(SCHOOL_BELL_DEFAULTS);
+      bellStatus.textContent = '已填回學校預設，按「儲存作息」後套用。';
+    };
 
     function sendTimetableEmail() {
       const classId = document.getElementById('targetSelect').value;
@@ -1394,6 +1549,8 @@
     } catch {
       configStatus.textContent = '無法讀取本機草稿。可重新載入先前匯出的設定檔。';
     }
+    renderBellFields(schoolBells);
+    renderWeeklyBellRows();
     renderTimetable();
   </script>
 </body>
